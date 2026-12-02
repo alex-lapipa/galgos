@@ -5,9 +5,28 @@ export const siteName = 'GALGOS';
 export const siteWordmark = 'GALGO/7';
 export const siteDescription = 'Archivo abierto sobre la historia, la cultura y las fuentes del Galgo Español.';
 
-export function pageMetadata(title: string, description: string, path: string): Metadata {
+export function localizedSearchPages(path: string) {
   const localized = /^\/(?:en|es)\/(timeline|graph)$/.exec(path);
-  const languages = localized ? { es: `/es/${localized[1]}`, en: `/en/${localized[1]}` } : undefined;
+  return localized ? {
+    es: new URL(`/es/${localized[1]}`, siteUrl).href,
+    en: new URL(`/en/${localized[1]}`, siteUrl).href,
+  } : undefined;
+}
+
+export function archiveDocumentPath(slug: string) {
+  return `/archive/${encodeURIComponent(slug)}`;
+}
+
+export function sourceModificationDate(value: unknown) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
+    ? value
+    : undefined;
+}
+
+export function pageMetadata(title: string, description: string, path: string): Metadata {
+  const languages = localizedSearchPages(path);
   return {
     title,
     description,
