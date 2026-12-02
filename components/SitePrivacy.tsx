@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useSyncExternalStore } from 'react';
-import { analyticsId, externalReferrerOrigin, researchPagePath } from '@/lib/analytics';
+import { analyticsId, externalReferrerOrigin, researchPagePath, tagManagerEvent, tagManagerId } from '@/lib/analytics';
 import { siteUrl } from '@/lib/site';
 import styles from './SiteShell.module.css';
 
@@ -11,6 +11,7 @@ type Preference = { analytics: boolean; media: boolean };
 type AnalyticsWindow = Window & {
   dataLayer?: unknown[];
   gtag?: (...args: unknown[]) => void;
+  galgosAnalyticsConsent?: boolean;
 };
 
 const key = 'galgos-privacy-v1';
@@ -18,11 +19,13 @@ const change = 'galgos-privacy-change';
 const denied: Preference = { analytics: false, media: false };
 let temporary: string | null = null;
 const measurementId = analyticsId(process.env.NEXT_PUBLIC_GALGOS_GA_ID);
+const containerId = tagManagerId(process.env.NEXT_PUBLIC_GALGOS_GTM_ID);
 const analyticsHostname = new URL(siteUrl).hostname;
 
 function rawPreference() {
-  try { return localStorage.getItem(key) ?? temporary; }
-  catch { return temporary; }
+  if (temporary !== null) return temporary;
+  try { return localStorage.getItem(key); }
+  catch { return null; }
 }
 
 function subscribe(listener: () => void) {
@@ -52,8 +55,8 @@ function usePreference() {
 function setPreference(value: Preference) {
   const previouslyEnabled = decode(rawPreference()).analytics;
   const raw = JSON.stringify(value);
-  temporary = raw;
-  try { localStorage.setItem(key, raw); } catch {}
+  try { localStorage.setItem(key, raw); temporary = null; }
+  catch { temporary = raw; }
   if (previouslyEnabled && !value.analytics && measurementId) {
     Object.assign(window, { [`ga-disable-${measurementId}`]: true });
     const suffix = measurementId.slice(2);
@@ -61,6 +64,14 @@ function setPreference(value: Preference) {
       document.cookie = `${name}=; Max-Age=0; Path=/; SameSite=Lax`;
       if (location.hostname.endsWith('querodias.com')) {
         document.cookie = `${name}=; Max-Age=0; Path=/; Domain=querodias.com; SameSite=Lax`;
+      }
+    }
+    const browser = window as AnalyticsWindow;
+    if (containerId && browser.galgosAnalyticsConsent) {
+      browser.galgosAnalyticsConsent = false;
+      if (temporary === null) {
+        location.reload();
+        return;
       }
     }
   }
@@ -132,6 +143,12 @@ type EventName = 'ask_complete' | 'archive_open' | 'citation_open' | 'galgos_de_
 export function recordResearchEvent(name: EventName, result?: 'ok' | 'error') {
   if (!measurementId || location.hostname !== analyticsHostname || !decode(rawPreference()).analytics) return;
   const analytics = window as AnalyticsWindow;
+  if (containerId) {
+    if (analytics.galgosAnalyticsConsent) {
+      analytics.dataLayer?.push(tagManagerEvent(name, location.pathname, externalReferrerOrigin(document.referrer), result));
+    }
+    return;
+  }
   analytics.gtag?.('event', name, {
     page_location: researchPagePath(location.pathname),
     ...(result ? { result } : {}),
@@ -144,14 +161,43 @@ export function SiteAnalytics() {
   const lastView = useRef('');
   useEffect(() => {
     if (!measurementId || location.hostname !== analyticsHostname) return;
+    const browser = window as AnalyticsWindow;
     if (!analytics) {
       Object.assign(window, { [`ga-disable-${measurementId}`]: true });
+      if (containerId && browser.galgosAnalyticsConsent) {
+        browser.galgosAnalyticsConsent = false;
+        // A stored denial also covers revocation from another tab.
+        try {
+          const stored = localStorage.getItem(key);
+          if (stored && !decode(stored).analytics) location.reload();
+        } catch {}
+      }
       lastView.current = '';
       return;
     }
-    const browser = window as AnalyticsWindow;
     Object.assign(window, { [`ga-disable-${measurementId}`]: false });
     const referrer = lastView.current || externalReferrerOrigin(document.referrer);
+    const url = researchPagePath(pathname);
+    if (containerId) {
+      browser.dataLayer ??= [];
+      browser.galgosAnalyticsConsent = true;
+      if (!document.getElementById('galgos-tag-manager')) {
+        browser.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+        browser.dataLayer.push(tagManagerEvent('galgos_analytics_ready', pathname, referrer));
+        const script = document.createElement('script');
+        script.id = 'galgos-tag-manager';
+        script.async = true;
+        script.referrerPolicy = 'no-referrer';
+        script.src = `https://www.googletagmanager.com/gtm.js?id=${containerId}`;
+        document.head.append(script);
+      }
+      if (lastView.current !== url) {
+        lastView.current = url;
+        browser.dataLayer.push(tagManagerEvent('page_view', pathname, referrer));
+        if (pathname.startsWith('/archive/')) browser.dataLayer.push(tagManagerEvent('archive_open', pathname, referrer));
+      }
+      return;
+    }
     if (!browser.gtag) {
       browser.dataLayer = browser.dataLayer ?? [];
       browser.gtag = function () { browser.dataLayer?.push(arguments); };
@@ -169,7 +215,6 @@ export function SiteAnalytics() {
       script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
       document.head.append(script);
     }
-    const url = researchPagePath(pathname);
     if (lastView.current !== url) {
       lastView.current = url;
       browser.gtag('event', 'page_view', { page_location: url, page_referrer: referrer });
