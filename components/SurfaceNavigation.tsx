@@ -7,8 +7,8 @@ import styles from './SurfaceNavigation.module.css';
 
 type Locale = 'es' | 'en';
 const routes = {
-  es: [['Historia', '/es/timeline'], ['Cultura', '/culture'], ['Biblioteca', '/archive'], ['Pregunta', '/ask?lang=es']],
-  en: [['History', '/en/timeline'], ['Culture', '/culture?lang=en'], ['Library', '/archive?lang=en'], ['Ask', '/ask?lang=en']],
+  es: [['Historia', '/es/timeline'], ['Cultura', '/culture'], ['Biblioteca', '/archive'], ['Pregunta', '/ask?lang=es'], ['Galgos de León', '/galgos-de-leon']],
+  en: [['History', '/en/timeline'], ['Culture', '/culture?lang=en'], ['Library', '/archive?lang=en'], ['Ask', '/ask?lang=en'], ['Galgos de León', '/galgos-de-leon']],
 } as const;
 
 function languageHref(path: string, locale: Locale, question: string | null) {
