@@ -2,10 +2,8 @@
 
 import Link from 'next/link';
 import {useMemo,useState} from 'react';
-import {useRouter,useSearchParams} from 'next/navigation';
 import {eras,timelineEvents,type EvidenceLevel,type TimelineEvent} from '@/lib/timeline-data';
 import {spanishDates,spanishSummaries} from '@/lib/timeline-es';
-import {emitResearchContext} from '@/lib/research-context';
 import {EvidenceNeighborhood} from '@/components/EvidenceNeighborhood';
 import styles from './MobileTimeline.module.css';
 
@@ -19,13 +17,13 @@ function localEvent(event:TimelineEvent,locale:'en'|'es'){
  return {...event,date:spanishDates[event.date]??event.date,summary:spanishSummaries[event.id]??event.summary};
 }
 
-export function MobileTimeline({locale}:{locale:'en'|'es'}){
- const router=useRouter();const params=useSearchParams();const t=copy[locale];
+export function MobileTimeline({locale, selected: selectedRaw, open, close}: {
+ locale:'en'|'es'; selected: TimelineEvent | null; open(event: TimelineEvent): void; close(): void;
+}){
+ const t=copy[locale];
  const [level,setLevel]=useState<EvidenceLevel|'all'>('all');
- const selectedId=params.get('event');const selectedRaw=timelineEvents.find(event=>event.id===selectedId)||null;const selected=selectedRaw?localEvent(selectedRaw,locale):null;
+ const selected=selectedRaw?localEvent(selectedRaw,locale):null;
  const grouped=useMemo(()=>eras.map((era,index)=>({era,index,events:timelineEvents.filter(event=>event.era===era.id&&(level==='all'||event.evidence===level))})).filter(group=>group.events.length),[level]);
- const open=(raw:TimelineEvent)=>{const next=new URLSearchParams(params.toString());next.set('event',raw.id);router.replace(`?${next.toString()}`,{scroll:false});const event=localEvent(raw,locale);emitResearchContext({surface:'timeline',kind:'event',label:`${event.date} · ${event.title}`,href:`/${locale}/timeline?event=${raw.id}`,detail:`${levelCopy[locale][raw.evidence]} · ${raw.dimensions.join(', ')||'context record'}`})};
- const close=()=>{const next=new URLSearchParams(params.toString());next.delete('event');router.replace(next.toString()?`?${next.toString()}`:`/${locale}/timeline`,{scroll:false})};
  return <main lang={locale} className={styles.mobile}>
   <section className={styles.hero}><span className="eyebrow">{t.kicker}</span><h1>{t.title}</h1><p>{t.dek}</p><div className={styles.stats}><span><b>{timelineEvents.length}</b>{t.events}</span><span><b>10</b>{locale==='es'?'épocas':'eras'}</span><span><b>7</b>{locale==='es'?'niveles':'levels'}</span></div></section>
   <div className={styles.filter} aria-label={locale==='es'?'Filtrar evidencia':'Filter evidence'}><button className={level==='all'?styles.on:''} onClick={()=>setLevel('all')}>{t.all}</button>{levels.map(item=><button key={item} data-level={item} className={level===item?styles.on:''} onClick={()=>setLevel(item)}>{levelCopy[locale][item]}</button>)}</div>

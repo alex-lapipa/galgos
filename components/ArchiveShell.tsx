@@ -11,7 +11,7 @@ export function ArchiveShell({ children }: { children: React.ReactNode }) {
     <div className="shell">
       <Suspense fallback={null}><SurfaceNavigation /></Suspense>
       <PrivacyBanner />
-      <div className="surface-transition">{children}</div>
+      <div className="surface-transition" id="research-main" tabIndex={-1}>{children}</div>
       <SiteFooter />
       <SiteAnalytics />
     </div>
