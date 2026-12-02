@@ -1,51 +1,63 @@
-import {NextResponse} from 'next/server';
-import {neon} from '@neondatabase/serverless';
-import {listCorpus} from '@/lib/corpus';
-import {EMBEDDING_MODEL} from '@/lib/rag';
+import { researchDatabase } from '@/lib/research-database';
+import { listCorpus } from '@/lib/corpus';
+import { EMBEDDING_MODEL } from '@/lib/corpus-integrity';
+import { assessCorpus, type IngestionIdentity, type PublishedDocument } from '@/lib/research-readiness';
 
-export const runtime='nodejs';
-export const dynamic='force-dynamic';
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
-export async function GET(){
-  const deployedGitSha=process.env.VERCEL_GIT_COMMIT_SHA||null;
-  const generationModel=process.env.RAG_GENERATION_MODEL||'openai/gpt-5.6-sol';
-  try{
-    if(!process.env.DATABASE_URL)throw new Error('database unavailable');
-    const [manifest,sql]=await Promise.all([listCorpus(),Promise.resolve(neon(process.env.DATABASE_URL))]);
-    const expectedKeys=manifest.map(doc=>doc.documentId||doc.path).sort();
-    const policyWarnings=manifest.flatMap(doc=>doc.policyWarnings);
-    const sourceRoles=Object.fromEntries([...new Set(manifest.map(doc=>doc.sourceRole))].sort().map(role=>[role,manifest.filter(doc=>doc.sourceRole===role).length]));
-    const rows=await sql`SELECT document_key FROM galgo.documents WHERE active=true ORDER BY document_key`;
-    const activeKeys=rows.map(row=>String(row.document_key));
-    const missing=expectedKeys.filter(key=>!activeKeys.includes(key));
-    const unexpected=activeKeys.filter(key=>!expectedKeys.includes(key));
-    const stats=await sql`SELECT
-      (SELECT count(*)::int FROM galgo.documents WHERE active=true) active_documents,
-      (SELECT count(*)::int FROM galgo.documents WHERE active=false) retired_documents,
-      (SELECT count(*)::int FROM galgo.chunks c JOIN galgo.documents d ON d.id=c.document_id WHERE d.active=true) active_chunks,
-      (SELECT count(*)::int FROM galgo.chunks c JOIN galgo.documents d ON d.id=c.document_id WHERE d.active=true AND c.embedding IS NOT NULL) embedded_chunks,
-      (SELECT count(*)::int FROM galgo.graph_nodes) graph_nodes,
-      (SELECT count(*)::int FROM galgo.graph_edges e JOIN galgo.documents d ON d.id=e.document_id WHERE d.active=true) active_graph_edges`;
-    const runs=await sql`SELECT git_sha,parser_version,embedding_model,status,completed_at FROM galgo.ingestion_runs WHERE status='completed' ORDER BY completed_at DESC NULLS LAST LIMIT 1`;
-    const s=stats[0]||{};const latest=runs[0]||null;
-    const embeddingsComplete=Number(s.active_chunks||0)===Number(s.embedded_chunks||0);
-    const manifestSynced=missing.length===0&&unexpected.length===0&&Number(s.active_documents||0)===expectedKeys.length;
-    const deploymentSynced=!deployedGitSha||!latest?.git_sha||String(latest.git_sha)===deployedGitSha;
-    const healthy=manifestSynced&&embeddingsComplete&&deploymentSynced;
-    return NextResponse.json({
-      status:healthy?'healthy':'degraded',
-      architecture:'GitHub corpus → Vercel release → Vercel-connected Neon',
+const headers = { 'Cache-Control': 'no-store' };
+
+export async function GET(request: Request) {
+  const deployedGitSha = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GALGOS_DEPLOYMENT_SHA || null;
+  const generationModel = process.env.RAG_GENERATION_MODEL || 'openai/gpt-5.6-sol';
+  try {
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(6000)]);
+    const sql = researchDatabase(signal);
+    const [manifest, rows] = await Promise.all([listCorpus(), sql`SELECT
+      (SELECT COALESCE(jsonb_agg(jsonb_build_object(
+        'key', d.document_key, 'hash', d.content_hash, 'parserVersion', to_jsonb(d)->>'parser_version',
+        'expectedChunks', to_jsonb(d)->'expected_chunks', 'chunks', COALESCE(c.chunks, '[]'::jsonb)
+      )), '[]'::jsonb) FROM galgo.documents d
+      LEFT JOIN LATERAL (
+        SELECT jsonb_agg(jsonb_build_object(
+          'index', chunk_index, 'hash', content_hash, 'embedded', embedding IS NOT NULL, 'model', embedding_model
+        ) ORDER BY chunk_index) AS chunks FROM galgo.chunks WHERE document_id=d.id
+      ) c ON true WHERE d.active) AS documents,
+      (SELECT jsonb_build_object('gitSha', git_sha, 'parserVersion', parser_version,
+        'embeddingModel', embedding_model, 'completedAt', completed_at,
+        'fingerprint', to_jsonb(r)->>'corpus_fingerprint')
+        FROM galgo.ingestion_runs r WHERE status='completed' ORDER BY completed_at DESC NULLS LAST LIMIT 1) AS ingestion,
+      EXISTS(SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid
+        JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='galgo' AND c.relname='chunks_bm25'
+        AND i.indisvalid AND i.indisready) AS index_ready,
+      (SELECT count(*)::int FROM galgo.documents WHERE NOT active) AS retired,
+      (SELECT count(*)::int FROM galgo.graph_nodes) AS graph_nodes,
+      (SELECT count(*)::int FROM galgo.graph_edges e JOIN galgo.documents d ON d.id=e.document_id WHERE d.active) AS graph_edges`]);
+    const row = rows[0];
+    const published = row.documents as PublishedDocument[];
+    const ingestion = row.ingestion as IngestionIdentity | null;
+    const checks = assessCorpus(manifest, published, ingestion, deployedGitSha,
+      process.env.GALGOS_EXPECTED_INGESTION_SHA, row.index_ready === true);
+    const chunks = published.flatMap(document => document.chunks);
+    const warningCount = manifest.reduce((total, doc) => total + doc.policyWarnings.length, 0);
+    return Response.json({
+      status: checks.healthy ? 'healthy' : 'degraded',
       deployedGitSha,
-      manifest:{expectedDocuments:expectedKeys.length,activeDocuments:Number(s.active_documents||0),missing,unexpected},
-      corpusPolicy:{explicitMetadataMigrationComplete:policyWarnings.length===0,warningCount:policyWarnings.length,warningSample:policyWarnings.slice(0,12),sourceRoles},
-      retrieval:{activeChunks:Number(s.active_chunks||0),embeddedChunks:Number(s.embedded_chunks||0),embeddingsComplete,embeddingModel:EMBEDDING_MODEL,generationModel,maxChunksPerDocument:2},
-      graph:{nodes:Number(s.graph_nodes||0),activeEdges:Number(s.active_graph_edges||0)},
-      lifecycle:{retiredDocuments:Number(s.retired_documents||0)},
-      ingestion:latest?{gitSha:String(latest.git_sha),parserVersion:String(latest.parser_version),embeddingModel:String(latest.embedding_model),completedAt:latest.completed_at}:null,
-      checks:{manifestSynced,embeddingsComplete,deploymentSynced}
-    },{status:healthy?200:503,headers:{'Cache-Control':'no-store'}});
-  }catch(error){
-    console.error('[research-health]',error);
-    return NextResponse.json({status:'unavailable',architecture:'GitHub corpus → Vercel release → Vercel-connected Neon',deployedGitSha,error:'Research health data is temporarily unavailable.'},{status:503,headers:{'Cache-Control':'no-store'}});
+      manifest: { expectedDocuments: manifest.length, activeDocuments: published.length,
+        missing: checks.missing, unexpected: checks.unexpected, incomplete: checks.incomplete },
+      corpusPolicy: { explicitMetadataMigrationComplete: warningCount === 0, warningCount },
+      retrieval: { activeChunks: chunks.length, embeddedChunks: chunks.filter(chunk => chunk.embedded).length,
+        embeddingsComplete: checks.embeddingsComplete, embeddingModel: EMBEDDING_MODEL, generationModel,
+        maxChunksPerDocument: 2 },
+      graph: { nodes: row.graph_nodes, activeEdges: row.graph_edges },
+      lifecycle: { retiredDocuments: row.retired },
+      ingestion,
+      checks: { manifestSynced: checks.manifestSynced, embeddingsComplete: checks.embeddingsComplete,
+        deploymentSynced: checks.deploymentSynced, indexReady: checks.indexReady },
+    }, { status: checks.healthy ? 200 : 503, headers });
+  } catch {
+    console.error(JSON.stringify({ event: 'research_readiness_failed', status: 503 }));
+    return Response.json({ status: 'unavailable', deployedGitSha }, { status: 503, headers });
   }
 }

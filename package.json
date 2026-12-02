@@ -1,40 +1,42 @@
 {
   "name": "galgo-7",
   "private": true,
-  "packageManager": "pnpm@10.0.0",
+  "packageManager": "pnpm@11.25.0",
   "engines": {
     "node": "24.x"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build && tsx scripts/release-production.ts",
-    "build:app": "next build",
+    "dev": "pnpm corpus:prepare && next dev",
+    "build": "pnpm corpus:prepare && next build",
+    "build:app": "pnpm build",
     "release:production": "tsx scripts/release-production.ts",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests",
+    "test": "pnpm corpus:prepare && vitest run",
     "corpus:scan": "tsx scripts/corpus.ts scan",
     "corpus:ingest": "tsx scripts/corpus.ts ingest",
     "corpus:embed": "tsx scripts/corpus.ts embed",
     "corpus:evaluate": "tsx scripts/corpus.ts evaluate",
     "corpus:sync": "tsx scripts/corpus.ts sync",
     "db:migrate": "tsx scripts/migrate.ts",
-    "db:rag:migrate": "tsx scripts/apply-rag-migration.ts",
-    "rag:ingest": "tsx scripts/ingest-rag.ts",
+    "db:rag:migrate": "node --import tsx scripts/apply-rag-migration.ts",
+    "rag:ingest": "pnpm corpus:prepare && node --import tsx scripts/ingest-rag.ts",
     "rag:eval": "tsx scripts/eval-rag.ts",
     "rag:eval:gold": "tsx scripts/eval-rag-gold.ts",
     "rag:eval:gold:http": "tsx scripts/eval-rag-gold-http.ts",
-    "ask:eval:contract": "tsx scripts/eval-ask-contract.ts"
+    "ask:eval:contract": "tsx scripts/eval-ask-contract.ts",
+    "corpus:prepare": "node --import tsx scripts/prepare-corpus.ts",
+    "rag:rollback:preview": "node --import tsx scripts/restore-preview-corpus.ts"
   },
   "dependencies": {
-    "@ai-sdk/gateway": "4.0.69",
-    "@ai-sdk/react": "4.0.88",
+    "@ai-sdk/gateway": "4.0.159",
+    "@ai-sdk/react": "4.0.191",
     "@neondatabase/serverless": "1.1.0",
-    "adm-zip": "0.6.0",
-    "ai": "7.0.84",
+    "adm-zip": "0.6.1",
+    "ai": "7.0.186",
     "gray-matter": "4.0.3",
-    "next": "16.3.3",
+    "next": "16.4.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "remark-gfm": "4.0.1",
@@ -42,17 +44,17 @@
     "remark-rehype": "11.1.2",
     "unified": "11.0.5",
     "unist-util-visit": "5.1.0",
-    "zod": "4.5.4"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/adm-zip": "0.5.8",
     "@types/node": "26.4.0",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.5",
-    "eslint": "10.9.1",
-    "eslint-config-next": "16.3.3",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.6",
     "tsx": "4.23.13",
-    "typescript": "7.0.2",
-    "vitest": "4.1.11"
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
   }
 }

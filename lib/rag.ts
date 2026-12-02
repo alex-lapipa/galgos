@@ -1,12 +1,8 @@
-import { neon } from '@neondatabase/serverless';
+import { researchDatabase } from './research-database';
 import { embed } from 'ai';
 
-export const EMBEDDING_MODEL = 'openai/text-embedding-3-small';
-
-function db() {
-  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not configured');
-  return neon(process.env.DATABASE_URL);
-}
+import { EMBEDDING_MODEL } from './corpus-integrity';
+export { EMBEDDING_MODEL } from './corpus-integrity';
 
 export type RetrievedChunk = {
   chunk_id:string; document_id:string; title:string; repository_path:string; heading_path:string;
@@ -19,18 +15,20 @@ function diversify(rows:RetrievedChunk[],limit:number,maxPerDocument=2){
  return selected;
 }
 
-export async function retrieve(question:string, limit=12):Promise<RetrievedChunk[]> {
-  const { embedding } = await embed({ model: EMBEDDING_MODEL, value: question });
-  const sql = db();
+export async function retrieve(question:string, limit=12, signal?: AbortSignal):Promise<RetrievedChunk[]> {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 30) throw new RangeError('Invalid retrieval limit');
+  const { embedding } = await embed({ model: EMBEDDING_MODEL, value: question, abortSignal: signal, maxRetries: 0 });
+  const sql = researchDatabase(signal);
   const candidateCount=Math.min(90,Math.max(limit*3,30));
   const rows = await sql`SELECT * FROM galgo.hybrid_search(${question}, ${JSON.stringify(embedding)}::vector, ${candidateCount}, 0.70, 0.30)` as RetrievedChunk[];
   return diversify(rows,limit);
 }
 
-export async function graphContext(labels:string[], limit=30) {
+export async function graphContext(labels:string[], limit=30, signal?: AbortSignal) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 30) throw new RangeError('Invalid graph limit');
   const clean = labels.map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,12);
   if (!clean.length) return [];
-  const sql=db();
+  const sql=researchDatabase(signal);
   return sql`SELECT sn.label AS source, e.edge_type, tn.label AS target, d.repository_path, e.provenance, e.confidence
     FROM galgo.graph_edges e
     JOIN galgo.graph_nodes sn ON sn.id=e.source_node_id

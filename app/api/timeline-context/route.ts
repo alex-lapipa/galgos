@@ -1,18 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import { researchPost, timelineInput } from '@/lib/research-http';
 import { graphContext, retrieve } from '@/lib/rag';
 
 export const runtime = 'nodejs';
 
-export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json() as { title?: string; summary?: string; source?: string };
-    const title = body.title?.trim();
-    if (!title) return NextResponse.json({ error: 'title is required' }, { status: 400 });
-
-    const query = [title, body.summary, body.source].filter(Boolean).join('\n').slice(0, 5000);
-    const chunks = await retrieve(query, 7);
+export async function POST(request: Request) {
+  return researchPost(request, 'timeline-context', timelineInput, async ({ title, summary, source }, signal) => {
+    const query = [title, summary, source].filter(Boolean).join('\n');
+    const chunks = await retrieve(query, 7, signal);
     const labels = [...new Set(chunks.map(chunk => chunk.title).filter(Boolean))];
-    const edges = await graphContext(labels, 28);
+    const edges = await graphContext(labels, 28, signal);
 
     return NextResponse.json({
       query: title,
@@ -29,8 +26,5 @@ export async function POST(request: NextRequest) {
       })),
       edges,
     });
-  } catch (error) {
-    console.error('[timeline-context]', error);
-    return NextResponse.json({ error: 'Unable to load evidence context' }, { status: 500 });
-  }
+  });
 }

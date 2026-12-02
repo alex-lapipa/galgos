@@ -1,3 +1,6 @@
+import { pageMetadata } from '@/lib/site';
+
+export const metadata = pageMetadata('Biblioteca del Galgo Español', 'Consulta documentos históricos y fuentes de investigación sobre el Galgo Español.', '/archive');
 import {listCorpus} from '@/lib/corpus';
 import {ArchiveLibrary,type ArchiveRecord} from '@/components/ArchiveLibrary';
 

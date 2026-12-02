@@ -14,3 +14,13 @@ This document is part of the feature-branch build. The canonical research Markdo
 ## Implementation note
 
 See the migration, corpus parser, and application routes for the executable foundation. Complete this document during the preview-branch implementation review before any production promotion.
+
+## Application corpus package
+
+`corpus/sources.txt` lists the canonical Markdown and legacy ZIP entries the
+app publishes. Preserve source paths and document identities when updating it.
+`pnpm corpus:prepare` generates the deployment-local corpus package and fails
+if a listed source or archive entry cannot be read. The app reads and caches
+the generated package and never scans the repository or opens the ZIP at runtime.
+The current package matches the audited 49-document corpus byte for byte.
+See [deployment and rollback](DEPLOYMENT.md) for controlled database operations.

@@ -42,7 +42,7 @@ export function TimelineExperience({locale}:{locale:'en'|'es'}){
  const toggleMyths=()=>{const next=!mythMode;setMythMode(next);setActiveLevels(new Set(next?levels.filter(l=>myths.has(l)):levels))};
  const jump=(i:number)=>scroller.current?.scrollTo({left:Math.max(0,offsets[i]-20),behavior:'smooth'});
  const onScroll=()=>{const el=scroller.current;if(!el)return;el.style.setProperty('--runner-x',`${el.scrollLeft+Math.max(90,el.clientWidth*.16)}px`)};
- return <main className="timeline-page">
+ return <main lang={locale} className="timeline-page">
    <section className="timeline-hero">
     <div className="timeline-hero-copy"><span className="eyebrow">{t.kicker}</span><h1>{t.title}</h1><p>{t.dek}</p><div className="hero-actions"><a href="#timeline" className="glass-button">{t.read} ↓</a><Link href={`/${locale==='en'?'es':'en'}/timeline`} className="glass-button ghost">{t.language} · {t.edition}</Link></div></div>
     <div className="timeline-hero-dog"><div className="spectrum-orbit"/><GalgoSilhouette className="timeline-galgo"/></div>

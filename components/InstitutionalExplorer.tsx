@@ -37,9 +37,10 @@ export function InstitutionalExplorer({locale}:{locale:'en'|'es'}){
  const [stance,setStance]=useState('ALL');
  const [relation,setRelation]=useState('ALL');
  const [selection,setSelection]=useState<Selection|null>(null);
- const [docs,setDocs]=useState<ContextDocument[]>([]);
- const [loading,setLoading]=useState(false);
- const [error,setError]=useState(false);
+ const [context,setContext]=useState<{ selection: Selection; docs?: ContextDocument[]; error?: true }>();
+ const docs = context?.selection === selection ? context.docs ?? [] : [];
+ const error = context?.selection === selection && context.error;
+ const loading = selection !== null && context?.selection !== selection;
 
  const predicates=useMemo(()=>[...new Set(institutionalEdges.map(e=>e.predicate))],[]);
  const nodes=useMemo(()=>institutionalNodes.filter(n=>{
@@ -54,22 +55,32 @@ export function InstitutionalExplorer({locale}:{locale:'en'|'es'}){
  const visibleNodes=nodes.filter(n=>view==='landscape'&&!query&&stance==='ALL'&&relation==='ALL'||visibleNodeIds.has(n.id));
 
  useEffect(()=>{
-   if(!selection){setDocs([]);setError(false);return;}
-   const q=selection.kind==='node'?nodeQuery(selection.node):edgeQuery(selection.edge);
-   const controller=new AbortController();setLoading(true);setError(false);setDocs([]);
-   fetch('/api/institutional-context',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:q}),signal:controller.signal})
-    .then(async r=>{if(!r.ok)throw new Error('context');return r.json() as Promise<{documents:ContextDocument[]}>})
-    .then(d=>setDocs(d.documents.filter(x=>x.repositoryPath==='Institutional_Map_Galgo_Espanol_2026.md'||x.repositoryPath.startsWith('compass_artifact_')).slice(0,4)))
-    .catch(e=>{if(e?.name!=='AbortError')setError(true)}).finally(()=>setLoading(false));
-   return()=>controller.abort();
- },[selection]);
+   if (!selection) return;
+   const query = selection.kind==='node'?nodeQuery(selection.node):edgeQuery(selection.edge);
+   const controller = new AbortController();
+   fetch('/api/institutional-context', {
+     method: 'POST', headers: { 'content-type': 'application/json' },
+     body: JSON.stringify({ query }), signal: controller.signal,
+   }).then(async response => {
+     if (!response.ok) throw new Error('Context unavailable');
+     return response.json() as Promise<{ documents: ContextDocument[] }>;
+   }).then(({ documents }) => {
+     if (controller.signal.aborted) return;
+     const docs = documents.filter(doc => doc.repositoryPath === 'Institutional_Map_Galgo_Espanol_2026.md'
+       || doc.repositoryPath.startsWith('compass_artifact_')).slice(0, 4);
+     setContext({ selection, docs });
+   }).catch(() => {
+     if (!controller.signal.aborted) setContext({ selection, error: true });
+   });
+   return () => controller.abort();
+ }, [selection]);
 
  const selectedNode=selection?.kind==='node'?selection.node:null;
  const selectedEdge=selection?.kind==='edge'?selection.edge:null;
  const direct=selectedNode?institutionalEdges.filter(e=>e.source===selectedNode.id||e.target===selectedNode.id):[];
  const selQuery=selection?selection.kind==='node'?selection.node.label:edgeQuery(selection.edge):'';
 
- return <main className={styles.page}>
+ return <main lang={locale} className={styles.page}>
   <section className={styles.hero}>
    <span className="eyebrow">{t.kicker}</span><h1>{t.title}</h1><p>{t.dek}</p>
    <div className={styles.heroMeta}><span>30 {locale==='es'?'nodos curados':'curated nodes'}</span><span>17 {locale==='es'?'relaciones explícitas':'explicit relationships'}</span><span>1 {locale==='es'?'fuente canónica':'canonical source'}</span></div>

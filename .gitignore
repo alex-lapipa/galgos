@@ -3,3 +3,6 @@ node_modules
 .env*
 coverage
 playwright-report
+next-env.d.ts
+*.tsbuildinfo
+/corpus/generated/
