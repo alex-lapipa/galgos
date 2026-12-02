@@ -28,3 +28,7 @@ point-in-time observations and must be repeated at release.
 Verification uses a frozen install followed by peer check, lint, typecheck,
 tests and a build with release credentials absent. Audit separately with
 `pnpm audit --json` and `pnpm audit --prod --json`.
+
+pnpm 11 permits only the reviewed, exact esbuild 0.28.2 and unrs-resolver
+1.11.1 install scripts. Verify the lockfile, fixed versions and clean install
+again when their versions change.

@@ -3,8 +3,9 @@ import { execSync } from 'node:child_process';
 import { Pool, type PoolClient } from '@neondatabase/serverless';
 import { embedMany } from 'ai';
 import { listCorpus, type CorpusDoc } from '../lib/corpus';
-import { corpusFingerprint, documentHash, EMBEDDING_DIMENSIONS, EMBEDDING_MODEL, hash, PARSER_VERSION, splitCorpusDocument } from '../lib/corpus-integrity';
+import { corpusFingerprint, documentHash, EMBEDDING_MODEL, hash, PARSER_VERSION, splitCorpusDocument } from '../lib/corpus-integrity';
 import { CORPUS_LOCK, publishAtomically } from './corpus-transaction';
+import { prepareEmbeddings } from './prepare-embeddings';
 
 type JsonObject=Record<string,unknown>;
 type ExplicitNode={type:string;label:string;properties:JsonObject};
@@ -108,19 +109,10 @@ async function ingest(client: PoolClient) {
         if (chunksComplete && graphComplete) continue;
       }
 
-      const embeddings: number[][] = [];
-      for (let offset = 0; offset < parts.length; offset += 40) {
-        const batch = parts.slice(offset, offset + 40);
-        const output = await embedMany({
-          model: EMBEDDING_MODEL, values: batch.map(part => part.text), maxRetries: 1,
-          abortSignal: AbortSignal.timeout(45_000),
-        });
-        if (output.embeddings.length !== batch.length || output.embeddings.some(vector =>
-          vector.length !== EMBEDDING_DIMENSIONS || vector.some(value => !Number.isFinite(value)))) {
-          throw new Error('Embedding batch is incomplete');
-        }
-        embeddings.push(...output.embeddings);
-      }
+      const embeddings = await prepareEmbeddings(parts.map(part => part.text), async values =>
+        (await embedMany({
+          model: EMBEDDING_MODEL, values, maxRetries: 1, abortSignal: AbortSignal.timeout(45_000),
+        })).embeddings);
       prepared.push({ key, doc, parts, cHash, embeddings, expectedEdges });
     }
 
