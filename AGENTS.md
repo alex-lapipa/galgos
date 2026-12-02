@@ -8,3 +8,11 @@
 6. Preserve document, section, line, source, claim, and relationship provenance.
 7. Keep database migrations and parser changes synchronized; test retrieval before promotion.
 8. Consult current Vercel and Neon documentation before changing platform integrations.
+
+## Release operations
+
+Application builds must be credential-free and must never invoke database scripts.
+Read [deployment and rollback](docs/DEPLOYMENT.md) before any release activity.
+Verify the provider project, preview branch, compute endpoint and role before
+configuring the separate write connection. A preview label alone cannot establish
+isolation. Production migrations, deployment and promotion require explicit approval.
