@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useSyncExternalStore } from 'react';
-import { analyticsId, researchPagePath } from '@/lib/analytics';
+import { analyticsId, externalReferrerOrigin, researchPagePath } from '@/lib/analytics';
+import { siteUrl } from '@/lib/site';
 import styles from './SiteShell.module.css';
 
 type Preference = { analytics: boolean; media: boolean };
@@ -17,6 +18,7 @@ const change = 'galgos-privacy-change';
 const denied: Preference = { analytics: false, media: false };
 let temporary: string | null = null;
 const measurementId = analyticsId(process.env.NEXT_PUBLIC_GALGOS_GA_ID);
+const analyticsHostname = new URL(siteUrl).hostname;
 
 function rawPreference() {
   try { return localStorage.getItem(key) ?? temporary; }
@@ -128,7 +130,7 @@ export function ExternalVideo() {
 
 type EventName = 'ask_complete' | 'archive_open' | 'citation_open' | 'galgos_de_leon_exit';
 export function recordResearchEvent(name: EventName, result?: 'ok' | 'error') {
-  if (!measurementId || !decode(rawPreference()).analytics) return;
+  if (!measurementId || location.hostname !== analyticsHostname || !decode(rawPreference()).analytics) return;
   const analytics = window as AnalyticsWindow;
   analytics.gtag?.('event', name, {
     page_location: researchPagePath(location.pathname),
@@ -141,7 +143,7 @@ export function SiteAnalytics() {
   const pathname = usePathname();
   const lastView = useRef('');
   useEffect(() => {
-    if (!measurementId) return;
+    if (!measurementId || location.hostname !== analyticsHostname) return;
     if (!analytics) {
       Object.assign(window, { [`ga-disable-${measurementId}`]: true });
       lastView.current = '';
@@ -149,6 +151,7 @@ export function SiteAnalytics() {
     }
     const browser = window as AnalyticsWindow;
     Object.assign(window, { [`ga-disable-${measurementId}`]: false });
+    const referrer = lastView.current || externalReferrerOrigin(document.referrer);
     if (!browser.gtag) {
       browser.dataLayer = browser.dataLayer ?? [];
       browser.gtag = function () { browser.dataLayer?.push(arguments); };
@@ -159,7 +162,7 @@ export function SiteAnalytics() {
       browser.gtag('js', new Date());
       browser.gtag('config', measurementId, {
         send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
-        page_location: researchPagePath(pathname), page_referrer: '',
+        page_location: researchPagePath(pathname), page_referrer: referrer,
       });
       const script = document.createElement('script');
       script.async = true;
@@ -169,7 +172,7 @@ export function SiteAnalytics() {
     const url = researchPagePath(pathname);
     if (lastView.current !== url) {
       lastView.current = url;
-      browser.gtag('event', 'page_view', { page_location: url, page_referrer: '' });
+      browser.gtag('event', 'page_view', { page_location: url, page_referrer: referrer });
       if (pathname.startsWith('/archive/')) recordResearchEvent('archive_open');
     }
   }, [analytics, pathname]);
