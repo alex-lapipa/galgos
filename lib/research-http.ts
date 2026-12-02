@@ -7,6 +7,7 @@ const unavailable = { error: 'Research service temporarily unavailable.' };
 export const askInput = z.object({
   question: z.string().trim().min(3).max(1600),
   locale: z.enum(['en', 'es']).default('en'),
+  document: z.string().min(1).max(260).optional(),
 });
 export const searchInput = z.object({
   query: z.string().trim().min(3).max(1200),

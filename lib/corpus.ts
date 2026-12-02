@@ -26,6 +26,10 @@ export async function getCorpusDocument(slug: string) {
   return (await listCorpus()).find(doc => doc.slug === slug);
 }
 
+export function findCorpusDocumentByKey(documents: CorpusDoc[], key: string) {
+  return documents.find(document => (document.documentId || document.path) === key);
+}
+
 export async function corpusPolicyWarnings() {
   return (await listCorpus()).flatMap(doc => doc.policyWarnings);
 }
