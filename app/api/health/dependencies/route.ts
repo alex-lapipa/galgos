@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     if (!chunks.length) throw new Error('Retrieval probe returned no evidence');
     const result = await generateText({
       model: process.env.RAG_GENERATION_MODEL || 'openai/gpt-5.6-sol',
-      prompt: 'Return the single word querodias.',
+      prompt: 'Return the single word GALGOS.',
       abortSignal: signal,
       maxOutputTokens: 64,
       maxRetries: 0,

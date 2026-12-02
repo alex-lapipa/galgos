@@ -1,4 +1,4 @@
-# querodias deployment and rollback
+# GALGOS deployment and rollback
 
 Use Node 24 and the pnpm version pinned in package.json. Run frozen install,
 lint, typecheck, tests and build. Build only compiles and packages the app.
@@ -72,8 +72,9 @@ requires approval and separate credentials.
 
 ## Public site and privacy
 
-Use `querodias` in lowercase for the public site name. Keep names and spelling
-in canonical research sources and preserve stable routes and event identifiers.
+Use `GALGOS` as the public site name and `GALGO/7` as the visual wordmark.
+Keep names and spelling in canonical research sources and preserve stable
+routes and event identifiers.
 
 The canonical origin is `https://www.querodias.com`. Test preview robots
 directives and inspect representative production URLs and the sitemap after
