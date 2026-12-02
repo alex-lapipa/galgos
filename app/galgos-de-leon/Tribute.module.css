@@ -1,0 +1,81 @@
+.tribute section {
+  margin-block-start: 2.5rem;
+}
+
+.tribute section > h2 {
+  margin-block: 0 .75rem;
+  font: 400 clamp(1.75rem, 4vw, 2.75rem)/1.1 Fraunces, Georgia, serif;
+  scroll-margin-top: 6rem;
+}
+
+.actions,
+.contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem .85rem;
+}
+
+.contact {
+  padding: 0;
+  list-style: none;
+}
+
+.actions a,
+.contact a,
+.card a {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.actions a,
+.contact a {
+  padding: .5rem .8rem;
+  border: 1px solid #526976;
+  border-radius: .5rem;
+  overflow-wrap: anywhere;
+}
+
+.actions .primary {
+  background: #abefed;
+  border-color: #abefed;
+  color: #0c1822;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: .85rem;
+}
+
+.card {
+  padding: clamp(1rem, 3vw, 1.4rem);
+  border: 1px solid #344a58;
+  border-radius: .75rem;
+  background: #0c1822;
+}
+
+.card h3 {
+  margin-block: 0 .4rem;
+  font-size: 1.15rem;
+}
+
+.card p {
+  margin-block: .4rem;
+}
+
+.iban {
+  font: 600 1rem/1.5 ui-monospace, monospace;
+  color: #fff;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.tribute a:focus-visible {
+  outline: 2px solid #abefed;
+  outline-offset: 3px;
+}
