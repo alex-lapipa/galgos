@@ -6,7 +6,7 @@
 @media(prefers-color-scheme:dark){.hero-mark{filter:drop-shadow(0 30px 56px rgba(0,0,0,.36))}}
 @media(max-width:800px){.hero-mark{width:min(78vw,520px);right:-22vw;top:80px;opacity:.72}.hero-galgo{transform:rotate(-4deg)}}
 
-/* GALGOS historical intelligence timeline */
+/* Historical research timeline */
 :root{--galgo-red:#ff5a49;--galgo-orange:#ff9d2e;--galgo-gold:#e8c348;--galgo-cyan:#27c7c9;--galgo-blue:#5870ff;--night:#071019;--night2:#0d1822;--glass:rgba(15,28,39,.72);--glass-line:rgba(226,237,243,.14);--ice:#edf4f6;--fog:#9eabb4;--ev-confirmed:#edf4f6;--ev-probable:#e8c348;--ev-plausible:#ff9d2e;--ev-disputed:#ff765c;--ev-traditional:#d45e6d;--ev-unsupported:#8a7782;--ev-disproven:#675866}
 .timeline-page{width:min(100%,1700px);margin:0 auto;color:var(--ice);background:radial-gradient(900px 620px at 78% 4%,rgba(88,112,255,.16),transparent 65%),radial-gradient(760px 520px at 12% 18%,rgba(39,199,201,.10),transparent 62%),var(--night);margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);width:100vw;min-height:100vh;padding:0 max(20px,calc((100vw - 1600px)/2)) 100px;overflow:hidden}
 .glass-panel{background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.025));border:1px solid var(--glass-line);box-shadow:0 18px 60px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.04);backdrop-filter:blur(20px) saturate(130%);-webkit-backdrop-filter:blur(20px) saturate(130%)}

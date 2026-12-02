@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { siteName } from '@/lib/site';
 import { usePathname, useSearchParams } from 'next/navigation';
 import styles from './SurfaceNavigation.module.css';
 
@@ -28,7 +29,7 @@ export function SurfaceNavigation() {
   const locale: Locale = path.startsWith('/en/') || (!path.startsWith('/es/') && params.get('lang') === 'en') ? 'en' : 'es';
   return <header className={styles.header}>
     <nav className={styles.nav} aria-label={locale === 'es' ? 'Navegación principal' : 'Main navigation'}>
-      <Link className={styles.home} href="/" aria-label="GALGOS · Inicio">GALGO/7</Link>
+      <Link className={styles.home} href="/" aria-label={locale === 'es' ? `${siteName} · Inicio` : `${siteName} · Home`}>{siteName}</Link>
       <div className={styles.links}>
         {routes[locale].map(([label, href]) => {
           const base = href.split('?')[0];

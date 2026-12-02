@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const siteUrl = 'https://www.querodias.com';
-export const siteName = 'GALGOS';
+export const siteName = 'querodias';
 export const siteDescription = 'Archivo abierto sobre la historia, la cultura y las fuentes del Galgo Español.';
 
 export function pageMetadata(title: string, description: string, path: string): Metadata {

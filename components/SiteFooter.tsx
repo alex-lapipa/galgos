@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { siteName } from '@/lib/site';
 import { AssociationLink, ConsentControls } from './SitePrivacy';
 import styles from './SiteShell.module.css';
 
@@ -14,12 +15,12 @@ export function SiteFooter() {
     <footer className={styles.footer}>
       <div className={styles.footerGrid}>
         <div>
-          <Link className={styles.brand} href="/">GALGO/7</Link>
+          <Link className={styles.brand} href="/">{siteName}</Link>
           <p>Un archivo abierto sobre el Galgo Español.</p>
         </div>
         <div>
           <h2>Galgos de León</h2>
-          <Link className={styles.permanent} href="/galgos-de-leon">Galgos de León · La historia de Quiroles</Link>
+          <Link className={styles.permanent} href="/galgos-de-leon">Galgos de León · Nuestra historia</Link>
           <AssociationLink>Asociación Galgos de León</AssociationLink>
         </div>
         <div>
