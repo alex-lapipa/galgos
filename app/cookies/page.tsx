@@ -1,7 +1,7 @@
 import styles from '@/components/SiteShell.module.css';
-import { pageMetadata } from '@/lib/site';
+import { pageMetadata, siteName } from '@/lib/site';
 
-export const metadata = pageMetadata('Cookies y preferencias', 'Opciones para gestionar la analítica y el contenido externo de GALGOS.', '/cookies');
+export const metadata = pageMetadata('Cookies y preferencias', `Opciones para gestionar la analítica y el contenido externo de ${siteName}.`, '/cookies');
 
 export default function Cookies() {
   return <main className={styles.page}>

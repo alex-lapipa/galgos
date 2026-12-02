@@ -7,7 +7,7 @@ const noIndex = process.env.VERCEL_ENV === 'preview';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: 'Historia y cultura del Galgo Español · GALGOS', template: '%s · GALGOS' },
+  title: { default: `Historia y cultura del Galgo Español · ${siteName}`, template: `%s · ${siteName}` },
   description: siteDescription,
   openGraph: { siteName, type: 'website', locale: 'es_ES' },
   robots: noIndex ? { index: false, follow: false } : undefined,

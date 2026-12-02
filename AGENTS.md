@@ -1,4 +1,4 @@
-# GALGO/7 Agent Rules
+# querodias agent rules
 
 1. Read the `00_` methodology corpus before altering application logic.
 2. Preserve the exact seven evidence categories and five continuity dimensions.

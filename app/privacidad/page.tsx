@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import styles from '@/components/SiteShell.module.css';
-import { pageMetadata } from '@/lib/site';
+import { pageMetadata, siteName } from '@/lib/site';
 
-export const metadata = pageMetadata('Privacidad', 'Información sobre la privacidad al consultar el archivo GALGOS.', '/privacidad');
+export const metadata = pageMetadata('Privacidad', `Información sobre la privacidad al consultar ${siteName}.`, '/privacidad');
 
 export default function Privacy() {
   return <main className={styles.page}>
     <h1>Privacidad</h1>
-    <p className={styles.lead}>Puedes consultar QueroDias sin crear una cuenta.</p>
+    <p className={styles.lead}>Puedes consultar {siteName} sin crear una cuenta.</p>
     <h2>Responsable del tratamiento</h2>
     <p>Alex Lawton. Puedes escribir a <a href="mailto:Alex.Lawton@Miramonte.io">Alex.Lawton@Miramonte.io</a> o <a href="mailto:alex@rmtv.io">alex@rmtv.io</a> para consultas sobre privacidad y para ejercer tus derechos.</p>
     <h2>Qué datos usamos y para qué</h2>
