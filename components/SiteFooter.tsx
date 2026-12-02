@@ -6,6 +6,7 @@ import styles from './SiteShell.module.css';
 
 const links = [
   ['La PIPA', 'https://lapipa.ai/'],
+  ['ReMotive Media', 'https://www.remotivemedia.com/'],
   ['Alex Lawton', 'https://alexlawton.io/'],
   ['Miramonte', 'https://miramonte.io/'],
   ['Alex Lawton en LinkedIn', 'https://www.linkedin.com/in/alexlawtonnewness/'],
