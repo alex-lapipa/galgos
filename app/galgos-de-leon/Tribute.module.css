@@ -1,23 +1,72 @@
-.tribute section {
-  margin-block-start: 2.5rem;
+.tribute {
+  width: min(100% - 2rem, 76rem);
+  margin-inline: auto;
+  padding-block: clamp(1.25rem, 4vw, 3.5rem) clamp(3rem, 8vw, 6rem);
+  color: #e8f0f3;
 }
 
+.tribute a {
+  color: #abefed;
+  text-underline-offset: .2em;
+}
+
+.tribute a:focus-visible {
+  outline: 2px solid #abefed;
+  outline-offset: 3px;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  color: #b7c8d1;
+  font-size: .88rem;
+}
+
+.breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.hero {
+  display: grid;
+  gap: 1.35rem;
+  padding-block: .6rem 1.8rem;
+  border-bottom: 1px solid #344a58;
+}
+
+.hero h1,
 .tribute section > h2 {
-  margin-block: 0 .75rem;
-  font: 400 clamp(1.75rem, 4vw, 2.75rem)/1.1 Fraunces, Georgia, serif;
-  scroll-margin-top: 6rem;
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 400;
+  margin: 0;
+  line-height: 1.05;
+}
+
+.hero h1 {
+  font-size: clamp(2.6rem, 8.5vw, 5.3rem);
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+
+.tribute p {
+  max-width: 62ch;
+  line-height: 1.58;
+  color: #c6d4da;
+}
+
+.hero .lead {
+  margin-block: .85rem 1.15rem;
+  font-size: clamp(1.05rem, 2.1vw, 1.35rem);
+  color: #e8f0f3;
 }
 
 .actions,
 .contact {
   display: flex;
   flex-wrap: wrap;
-  gap: .5rem .85rem;
-}
-
-.contact {
-  padding: 0;
-  list-style: none;
+  gap: .55rem;
 }
 
 .actions a,
@@ -32,7 +81,7 @@
 
 .actions a,
 .contact a {
-  padding: .5rem .8rem;
+  padding: .5rem .85rem;
   border: 1px solid #526976;
   border-radius: .5rem;
   overflow-wrap: anywhere;
@@ -46,21 +95,54 @@
   text-decoration: none;
 }
 
-.options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: .85rem;
+.heroPhoto {
+  margin: 0;
+  min-width: 0;
 }
 
-.card {
-  padding: clamp(1rem, 3vw, 1.4rem);
+.heroPhoto img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: .75rem;
+}
+
+.heroPhoto figcaption {
+  margin-top: .5rem;
+  color: #b7c8d1;
+  font-size: .875rem;
+}
+
+.tribute section {
+  margin-block-start: clamp(2.25rem, 6vw, 4rem);
+}
+
+.tribute section > h2 {
+  margin-block-end: 1rem;
+  font-size: clamp(1.9rem, 5vw, 3rem);
+  scroll-margin-top: 6.5rem;
+}
+
+.story p:first-child {
+  margin-top: 0;
+}
+
+.options {
+  display: grid;
+  gap: .8rem;
+}
+
+.card,
+.contactSection {
+  padding: clamp(1rem, 3vw, 1.55rem);
   border: 1px solid #344a58;
   border-radius: .75rem;
   background: #0c1822;
 }
 
 .card h3 {
-  margin-block: 0 .4rem;
+  margin: 0 0 .45rem;
+  color: #e8f0f3;
   font-size: 1.15rem;
 }
 
@@ -68,14 +150,40 @@
   margin-block: .4rem;
 }
 
-.iban {
+.card .iban {
   font: 600 1rem/1.5 ui-monospace, monospace;
   color: #fff;
   overflow-wrap: anywhere;
   user-select: all;
 }
 
-.tribute a:focus-visible {
-  outline: 2px solid #abefed;
-  outline-offset: 3px;
+.contact {
+  padding: 0;
+  margin-block-end: 0;
+  list-style: none;
+}
+
+@media (min-width: 600px) {
+  .options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: center;
+    padding-block: 1rem 2.5rem;
+  }
+
+  .story {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 2rem;
+  }
+
+  .tribute section > h2 {
+    scroll-margin-top: 4.5rem;
+  }
 }

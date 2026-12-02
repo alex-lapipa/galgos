@@ -87,17 +87,15 @@
 .banner .actions button { min-height: 44px; padding: .5rem .85rem; border: 1px solid #a1b7c2; border-radius: .35rem; background: #112633; color: #fff; cursor: pointer; }
 .banner button:focus-visible { outline: 2px solid #abefed; outline-offset: 3px; }
 
-.tributePhoto {
-  margin: clamp(1.25rem, 3vw, 2rem) 0;
+.footer .footerTribute {
+  display: grid;
+  gap: .45rem;
+  max-width: 13rem;
 }
-.tributePhoto img {
+
+.footerTribute img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: .75rem;
-}
-.tributePhoto figcaption {
-  margin-top: .5rem;
-  color: #b7c8d1;
-  font-size: .9rem;
+  border-radius: .5rem;
 }

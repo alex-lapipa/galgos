@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { siteName, siteWordmark } from '@/lib/site';
 import { AssociationLink, ConsentControls } from './SitePrivacy';
@@ -20,7 +21,11 @@ export function SiteFooter() {
         </div>
         <div>
           <h2>Galgos de León</h2>
-          <Link className={styles.permanent} href="/galgos-de-leon">Galgos de León · Tinka y Gypsy</Link>
+          <Link className={`${styles.permanent} ${styles.footerTribute}`} href="/galgos-de-leon">
+            <Image src="/images/galgos-miramonte.webp" width={1440} height={763}
+              sizes="208px" alt="" />
+            <span>Galgos de León · Tinka y Gypsy</span>
+          </Link>
           <AssociationLink>Asociación Galgos de León</AssociationLink>
         </div>
         <div>
