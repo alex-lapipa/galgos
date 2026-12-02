@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   description: siteDescription,
   openGraph: { siteName, type: 'website', locale: 'es_ES' },
   robots: noIndex ? { index: false, follow: false } : undefined,
+  verification: process.env.GALGOS_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GALGOS_GOOGLE_SITE_VERIFICATION } : undefined,
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

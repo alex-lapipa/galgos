@@ -141,12 +141,21 @@ export function SiteAnalytics() {
   const pathname = usePathname();
   const lastView = useRef('');
   useEffect(() => {
-    if (!measurementId || !analytics) { lastView.current = ''; return; }
+    if (!measurementId) return;
+    if (!analytics) {
+      Object.assign(window, { [`ga-disable-${measurementId}`]: true });
+      lastView.current = '';
+      return;
+    }
     const browser = window as AnalyticsWindow;
     Object.assign(window, { [`ga-disable-${measurementId}`]: false });
     if (!browser.gtag) {
       browser.dataLayer = browser.dataLayer ?? [];
       browser.gtag = function () { browser.dataLayer?.push(arguments); };
+      browser.gtag('consent', 'default', {
+        analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+      });
+      browser.gtag('set', 'ads_data_redaction', true);
       browser.gtag('js', new Date());
       browser.gtag('config', measurementId, {
         send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,

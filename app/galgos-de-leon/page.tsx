@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { AssociationLink } from '@/components/SitePrivacy';
 import styles from '@/components/SiteShell.module.css';
@@ -15,6 +16,12 @@ export default function GalgosDeLeon() {
     <h1>Galgos de León</h1>
     <p className={styles.lead}>Quiroles llegó a nuestra familia gracias a las personas de Galgos de León.</p>
     <p>Queremos darles las gracias y que su labor tenga un lugar permanente en este archivo. La asociación trabaja en el rescate, la acogida y la adopción de galgos en León y alrededores.</p>
+    <figure className={styles.tributePhoto}>
+      <Image src="/images/galgos-miramonte.webp" width={1440} height={763}
+        sizes="(max-width: 860px) 100vw, 800px"
+        alt="Dos galgos saltan juntos sobre el césped en Miramonte." />
+      <figcaption>Los galgos en Miramonte.</figcaption>
+    </figure>
     <p><AssociationLink>Conocer la asociación Galgos de León</AssociationLink></p>
   </main>;
 }
