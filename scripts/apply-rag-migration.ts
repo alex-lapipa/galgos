@@ -1,13 +1,33 @@
-import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { Pool } from '@neondatabase/serverless';
+import { previewDatabaseUrl } from './preview-target';
+import { CORPUS_LOCK, publishAtomically } from './corpus-transaction';
 
-function main(){
-  if(!process.env.DATABASE_URL)throw new Error('DATABASE_URL required');
-  const migration=path.join(process.cwd(),'db/migrations/0002_rag_vector_graph.sql');
-  const result=spawnSync('psql',[process.env.DATABASE_URL,'-v','ON_ERROR_STOP=1','-f',migration],{stdio:'inherit'});
-  if(result.error)throw new Error(`Unable to start psql: ${result.error.message}`);
-  if(result.status!==0)throw new Error(`psql migration failed with exit code ${result.status}`);
-  console.log('0002_rag_vector_graph applied');
+const files = ['0002_rag_vector_graph.sql', '0003_corpus_lifecycle.sql', '0004_atomic_corpus.sql', '0005_corpus_rollback.sql'];
+
+async function main() {
+  const pool = new Pool({ connectionString: previewDatabaseUrl() });
+  try {
+    const client = await pool.connect();
+    try {
+      const lock = await client.query('SELECT pg_try_advisory_lock(hashtext($1)) AS held', [CORPUS_LOCK]);
+      if (!lock.rows[0]?.held) throw new Error('A corpus writer already holds the lock');
+      await publishAtomically(query => client.query(query), async () => {
+        for (const file of files) {
+          const migration = await readFile(new URL(`../db/migrations/${file}`, import.meta.url), 'utf8');
+          await client.query(migration.replace(/^BEGIN;\s*/i, '').replace(/\s*COMMIT;\s*$/i, ''));
+        }
+      });
+      console.log('RAG schema migrated on the configured preview endpoint');
+    } finally {
+      client.release(true);
+    }
+  } finally {
+    await pool.end();
+  }
 }
 
-try{main()}catch(error){console.error(error instanceof Error?error.message:'Migration failed');process.exitCode=1}
+main().catch(() => {
+  console.error('[migration] failed. Verify target identity and migration prerequisites.');
+  process.exitCode = 1;
+});
