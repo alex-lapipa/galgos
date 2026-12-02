@@ -1,6 +1,6 @@
 .tribute {
-  width: min(100% - 2rem, 76rem);
-  margin-inline: auto;
+  padding-inline: max(1rem, calc((100% - 76rem) / 2));
+  background: #071019;
   padding-block: clamp(1.25rem, 4vw, 3.5rem) clamp(3rem, 8vw, 6rem);
   color: #e8f0f3;
 }
