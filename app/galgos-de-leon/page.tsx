@@ -1,0 +1,20 @@
+import Link from 'next/link';
+import { AssociationLink } from '@/components/SitePrivacy';
+import styles from '@/components/SiteShell.module.css';
+import { pageMetadata } from '@/lib/site';
+
+export const metadata = pageMetadata(
+  'Galgos de León y la historia de Quiroles',
+  'Un agradecimiento a la asociación Galgos de León por ayudarnos a encontrar a Quiroles y una invitación a conocer su labor de acogida y adopción.',
+  '/galgos-de-leon',
+);
+
+export default function GalgosDeLeon() {
+  return <main className={styles.page}>
+    <p><Link href="/">Inicio</Link> / Galgos de León</p>
+    <h1>Galgos de León</h1>
+    <p className={styles.lead}>Quiroles llegó a nuestra familia gracias a las personas de Galgos de León.</p>
+    <p>Queremos darles las gracias y que su labor tenga un lugar permanente en este archivo. La asociación trabaja en el rescate, la acogida y la adopción de galgos en León y alrededores.</p>
+    <p><AssociationLink>Conocer la asociación Galgos de León</AssociationLink></p>
+  </main>;
+}

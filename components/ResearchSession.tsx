@@ -14,8 +14,17 @@ function addUnique(items:ResearchContextItem[],item:ResearchContextItem){return 
 
 export function ResearchSession(){
  const pathname=usePathname();const params=useSearchParams();const paramsString=params.toString();const [items,setItems]=useState<ResearchContextItem[]>([]);const [open,setOpen]=useState(false);const [hydrated,setHydrated]=useState(false);
- useEffect(()=>{try{const raw=localStorage.getItem(STORAGE);if(raw)setItems(JSON.parse(raw))}catch{}setHydrated(true)},[]);
- useEffect(()=>{if(!hydrated)return;const query=paramsString?`?${paramsString}`:'';const item:ResearchContextItem={id:`route:${pathname}:${paramsString}`,surface:surfaceFromPath(pathname),kind:'route',label:routeLabel(pathname,new URLSearchParams(paramsString)),href:`${pathname}${query}`,at:Date.now()};setItems(prev=>addUnique(prev,item))},[hydrated,pathname,paramsString]);
+ useEffect(()=>{
+   let active = true;
+   // Read browser-only storage after hydration.
+   queueMicrotask(() => {
+     if (!active) return;
+     try { const raw = localStorage.getItem(STORAGE); if (raw) setItems(JSON.parse(raw)); } catch {}
+     setHydrated(true);
+   });
+   return () => { active = false; };
+ },[]);
+ useEffect(()=>{if(!hydrated)return;const query=paramsString?`?${paramsString}`:'';const item:ResearchContextItem={id:`route:${pathname}:${paramsString}`,surface:surfaceFromPath(pathname),kind:'route',label:routeLabel(pathname,new URLSearchParams(paramsString)),href:`${pathname}${query}`,at:Date.now()};let active = true; queueMicrotask(() => { if (active) setItems(prev=>addUnique(prev,item)); }); return () => { active = false; }; },[hydrated,pathname,paramsString]);
  useEffect(()=>{const handler=(event:Event)=>{const item=(event as CustomEvent<ResearchContextItem>).detail;if(!item?.label||!item?.href)return;setItems(prev=>addUnique(prev,item))};window.addEventListener(RESEARCH_CONTEXT_EVENT,handler as EventListener);return()=>window.removeEventListener(RESEARCH_CONTEXT_EVENT,handler as EventListener)},[]);
  useEffect(()=>{if(hydrated)try{localStorage.setItem(STORAGE,JSON.stringify(items))}catch{}},[items,hydrated]);
  const focus=items[0];const locale=pathname.startsWith('/es/')?'es':'en';const t=locale==='es'?{trail:'Ruta de investigación',continue:'Seguir investigando',ask:'Preguntar',timeline:'Cronología',graph:'Grafo',atlas:'Atlas',archive:'Archivo',clear:'Borrar ruta',empty:'La ruta aparecerá al abrir hechos, instituciones, documentos o preguntas.',note:'La ruta conserva contexto de navegación en este navegador. No es evidencia y nunca modifica la clasificación de una fuente.'}:{trail:'Research trail',continue:'Continue investigating',ask:'Ask',timeline:'Timeline',graph:'Graph',atlas:'Atlas',archive:'Archive',clear:'Clear trail',empty:'Your trail will appear as you open events, institutions, documents or questions.',note:'The trail preserves navigation context in this browser. It is not evidence and never changes a source classification.'};

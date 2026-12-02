@@ -1,5 +1,6 @@
 'use client';
 
+import { ExternalVideo } from './SitePrivacy';
 import { useEffect, useMemo, useState } from 'react';
 import styles from './EvidenceNeighborhood.module.css';
 import type { TimelineEvent } from '@/lib/timeline-data';
@@ -36,34 +37,29 @@ function YoGalgoFeature({locale}:{locale:'en'|'es'}) {
       <a className={styles.watch} href="https://www.youtube.com/watch?v=jLGCoIqoDnc" target="_blank" rel="noreferrer">▶ {es?'Ver documental completo':'Watch full documentary'}</a>
     </div>
     <div className={styles.videoWrap}>
-      <iframe
-        src="https://www.youtube.com/embed/jLGCoIqoDnc"
-        title="Yo Galgo documentary"
-        loading="lazy"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        allowFullScreen
-      />
+      <ExternalVideo />
     </div>
   </section>;
 }
 
 export function EvidenceNeighborhood({event,locale}:{event:TimelineEvent;locale:'en'|'es'}) {
-  const [data,setData]=useState<ContextPayload|null>(null);
-  const [error,setError]=useState(false);
+  const [state,setState]=useState<{ id:string; data?:ContextPayload; error?:true }>();
+  const data = state?.id === event.id ? state.data ?? null : null;
+  const error = state?.id === event.id && state.error;
   const copy=locale==='es'
     ? {kicker:'Vecindario de evidencia',title:'Qué documentos y entidades rodean este hito',loading:'Consultando RAG + grafo…',error:'No se pudo cargar el contexto conectado.',docs:'documentos',links:'conexiones',lines:'líneas'}
     : {kicker:'Evidence neighbourhood',title:'What documents and entities surround this event',loading:'Querying RAG + graph…',error:'Connected context could not be loaded.',docs:'documents',links:'connections',lines:'lines'};
 
   useEffect(()=>{
     const controller=new AbortController();
-    setData(null); setError(false);
     fetch('/api/timeline-context',{
       method:'POST',headers:{'content-type':'application/json'},signal:controller.signal,
       body:JSON.stringify({title:event.title,summary:event.summary,source:event.source}),
     }).then(async response=>{
       if(!response.ok) throw new Error('context request failed');
       return response.json() as Promise<ContextPayload>;
-    }).then(setData).catch(err=>{if(err?.name!=='AbortError')setError(true)});
+    }).then(data => { if (!controller.signal.aborted) setState({ id:event.id, data }); })
+      .catch(() => { if (!controller.signal.aborted) setState({ id:event.id, error:true }); });
     return ()=>controller.abort();
   },[event.id,event.title,event.summary,event.source]);
 

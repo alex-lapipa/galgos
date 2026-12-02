@@ -1,0 +1,88 @@
+.footer {
+  position: relative;
+  padding: clamp(2rem, 5vw, 4.5rem) 1rem;
+  color: #e8f0f3;
+  background: #0c1822;
+  border-top: 1px solid #263a47;
+}
+
+.footerGrid {
+  display: grid;
+  gap: 1.5rem 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  max-width: 82rem;
+  margin-inline: auto;
+}
+
+.footer h2 { margin: 0 0 .45rem; font-size: 1rem; }
+.footer p { color: #b7c8d1; margin: .25rem 0 0; }
+.footer a, .footer button {
+  min-height: 44px;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  font: inherit;
+  color: #dbe8ed;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.footer button { background: transparent; border: 0; padding: 0; cursor: pointer; }
+.footer .brand { font-size: 1.3rem; font-weight: 700; color: #fff; text-decoration: none; }
+.footer .permanent { color: #abefed; font-weight: 700; }
+
+.page {
+  max-width: 52rem;
+  margin-inline: auto;
+  padding: clamp(2rem, 8vw, 6rem) 1rem;
+  color: #e8f0f3;
+}
+.page h1 { font: 400 clamp(2.4rem, 8vw, 5.5rem)/1 Georgia, serif; margin: .45em 0; }
+.page h2 { margin-block: 1.5em .4em; font-size: 1.3rem; }
+.page p, .page ul { max-width: 62ch; line-height: 1.65; }
+.page a { color: #abefed; text-underline-offset: .2em; }
+.page .lead { font-size: clamp(1.15rem, 3vw, 1.5rem); }
+
+.dialog {
+  width: min(94vw, 33rem);
+  max-height: 85dvh;
+  border: 1px solid #526976;
+  border-radius: .75rem;
+  padding: 1.25rem;
+  background: #0c1822;
+  color: #e8f0f3;
+}
+.dialog::backdrop { background: #07101999; }
+.dialog a, .banner a { color: #abefed; text-decoration: underline; }
+.dialog h2, .banner h2 { margin: 0; font-size: 1.15rem; }
+.dialog p, .banner p { margin: .65rem 0; }
+.dialog label { min-height: 44px; display: flex; align-items: center; gap: .55rem; }
+.banner {
+  margin: 1rem 0 0;
+  padding: 1rem;
+  border: 1px solid #526976;
+  border-radius: .75rem;
+  max-width: 45rem;
+}
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.footer .actions button, .dialog .actions button {
+  min-height: 44px;
+  padding: .5rem .85rem;
+  border: 1px solid #a1b7c2;
+  border-radius: .35rem;
+  background: #112633;
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+.footer .actions button:focus-visible, .dialog :focus-visible, .footer a:focus-visible {
+  outline: 2px solid #abefed;
+  outline-offset: 3px;
+}
+.banner {
+  margin: 1rem auto;
+  width: min(calc(100% - 2rem), 45rem);
+  background: #0c1822;
+  color: #e8f0f3;
+}
+.banner .actions button { min-height: 44px; padding: .5rem .85rem; border: 1px solid #a1b7c2; border-radius: .35rem; background: #112633; color: #fff; cursor: pointer; }
+.banner button:focus-visible { outline: 2px solid #abefed; outline-offset: 3px; }

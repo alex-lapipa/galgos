@@ -1,3 +1,6 @@
+import { pageMetadata } from '@/lib/site';
+
+export const metadata = pageMetadata('Historia del Galgo Español', 'Cronología ilustrada con referencias históricas y fuentes del Galgo Español.', '/es/timeline');
 import {Suspense} from 'react';
 import {TimelineExperience} from '@/components/TimelineExperience';
 import {MobileTimeline} from '@/components/MobileTimeline';
