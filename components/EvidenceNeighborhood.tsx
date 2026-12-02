@@ -1,5 +1,9 @@
 'use client';
 
+import Link from 'next/link';
+import { citationHref } from '@/lib/citation-links';
+import type { CitationDestination } from '@/lib/source-passages';
+
 import { ExternalVideo } from './SitePrivacy';
 import { useEffect, useMemo, useState } from 'react';
 import styles from './EvidenceNeighborhood.module.css';
@@ -8,6 +12,7 @@ import type { TimelineEvent } from '@/lib/timeline-data';
 type ContextDocument = {
   chunkId:string; documentId:string; title:string; repositoryPath:string; heading:string;
   lineStart:number; lineEnd:number; excerpt:string; score:number;
+  destination?: CitationDestination;
 };
 type ContextEdge = { source:string; edge_type:string; target:string; repository_path?:string; provenance?:unknown; confidence:number };
 type ContextPayload = { documents:ContextDocument[]; edges:ContextEdge[] };
@@ -86,14 +91,16 @@ export function EvidenceNeighborhood({event,locale}:{event:TimelineEvent;locale:
             const radius=nodes.length>8?41:36;
             const left=50+Math.cos(angle)*radius;
             const top=50+Math.sin(angle)*radius;
-            return <button key={`${node.edge_type}-${node.target}`} className={styles.node} style={{left:`${left}%`,top:`${top}%`,'--node-color':colors[index%colors.length]} as React.CSSProperties} aria-label={`${node.edge_type}: ${node.target}`}>
+            return <span tabIndex={0} key={`${node.edge_type}-${node.target}`} className={styles.node} style={{left:`${left}%`,top:`${top}%`,'--node-color':colors[index%colors.length]} as React.CSSProperties} aria-label={`${node.edge_type}: ${node.target}`}>
               <span className={styles.tip}>{node.edge_type.replaceAll('_',' ')} → {node.target}</span>
-            </button>;
+            </span>;
           })}
         </div>
-        <div className={styles.docs}>{data.documents.slice(0,4).map((doc,index)=><article key={doc.chunkId} className={styles.doc}>
-          <div className={styles.rank}>{String(index+1).padStart(2,'0')}</div><div><h4>{doc.title}</h4><p>{doc.excerpt}</p></div><div className={styles.lines}>{copy.lines} {doc.lineStart}–{doc.lineEnd}</div>
-        </article>)}</div>
+        <div className={styles.docs}>{data.documents.slice(0,4).map((doc,index)=>{
+          const href = doc.destination ? citationHref(doc.destination, locale) : null;
+          return <article key={doc.chunkId} className={styles.doc}>
+          <div className={styles.rank}>{String(index+1).padStart(2,'0')}</div><div><h4>{href ? <Link href={href}>{doc.title}</Link> : doc.title}</h4><p>{doc.excerpt}</p></div><div className={styles.lines}>{copy.lines} {doc.lineStart}–{doc.lineEnd}</div>
+        </article>})}</div>
       </>}
     </section>
   </>;

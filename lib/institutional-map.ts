@@ -1,3 +1,5 @@
+import { normalizeGraphLabel } from './graph-identity';
+
 export type InstitutionalNode={id:string;label:string;type:string;stance?:string;properties?:Record<string,unknown>;x:number;y:number};
 export type InstitutionalEdge={id:string;source:string;target:string;predicate:string;confidence:number;repositoryPath:string};
 
@@ -34,7 +36,8 @@ export const institutionalNodes:InstitutionalNode[]=[
 {id:'championship',label:'Campeonato de España de Galgos en Campo',type:'EVENT',x:91,y:25},
 ];
 
-const source='Institutional_Map_Galgo_Espanol_2026.md';
+export const institutionalSourcePath='Institutional_Map_Galgo_Espanol_2026.md';
+const source=institutionalSourcePath;
 export const institutionalEdges:InstitutionalEdge[]=[
 {id:'e1',source:'feg',target:'championship',predicate:'HOSTS_EVENT',confidence:1,repositoryPath:source},
 {id:'e2',source:'cnge',target:'rsce',predicate:'MEMBER_OF',confidence:1,repositoryPath:source},
@@ -62,3 +65,17 @@ advocacy:['UMBRELLA_COALITION','POLITICAL_PARTY','ADVOCACY_POLICY','LEGAL','VETE
 } as const;
 
 export const graphSourceSlug='galgo-espanol-institutional-map';
+
+// These abbreviations are written explicitly in the institutional source body.
+const documentedInstitutionAliases: Readonly<Record<string, string>> = { feg: 'FEG', rfec: 'RFEC' };
+
+export function institutionalMentions(question: string) {
+  const tokens = (value: string) => value.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const words = ` ${tokens(normalizeGraphLabel(question)).join(' ')} `;
+  const originalTokens = new Set(tokens(question));
+  return institutionalNodes.filter(node => {
+    const phrase = tokens(normalizeGraphLabel(node.label)).join(' ');
+    const alias = documentedInstitutionAliases[node.id];
+    return words.includes(` ${phrase} `) || (alias && originalTokens.has(alias));
+  }).slice(0, 8).map(node => node.label);
+}

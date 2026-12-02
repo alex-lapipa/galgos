@@ -1,3 +1,4 @@
+import { normalizeGraphLabel } from './graph-identity';
 import { researchDatabase } from './research-database';
 import { embed } from 'ai';
 
@@ -47,7 +48,7 @@ export async function retrieveDocument(question: string, repositoryPath: string,
 
 export async function graphContext(labels:string[], limit=30, signal?: AbortSignal) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 30) throw new RangeError('Invalid graph limit');
-  const clean = labels.map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,12);
+  const clean = labels.map(normalizeGraphLabel).filter(Boolean).slice(0,12);
   if (!clean.length) return [];
   const sql=researchDatabase(signal);
   return sql`SELECT sn.label AS source, e.edge_type, tn.label AS target, d.repository_path, e.provenance, e.confidence

@@ -1,8 +1,15 @@
 import { pageMetadata } from '@/lib/site';
 
 export const metadata = pageMetadata('Paisaje institucional', 'Explora las relaciones documentadas entre las instituciones del Galgo Español.', '/es/graph');
-import {Suspense} from 'react';
-import {InstitutionalExplorerLive} from '@/components/InstitutionalExplorerLive';
-import {MobileInstitutionalExplorer} from '@/components/MobileInstitutionalExplorer';
-import {SelectionDeepLinkBridge} from '@/components/SelectionDeepLinkBridge';
-export default function InstitutionalGraphSpanish(){return <><Suspense fallback={null}><SelectionDeepLinkBridge surface="graph" locale="es"/><MobileInstitutionalExplorer locale="es"/></Suspense><div className="graph-desktop"><InstitutionalExplorerLive locale="es"/></div></>}
+import { InstitutionalGraphExperience } from '@/components/InstitutionalGraphExperience';
+
+type Props = { searchParams: Promise<{ node?: string | string[]; edge?: string | string[] }> };
+
+export default async function InstitutionalGraph({ searchParams }: Props) {
+  const { node, edge } = await searchParams;
+  return <InstitutionalGraphExperience
+    locale="es"
+    nodeId={typeof node === 'string' ? node : undefined}
+    edgeId={typeof edge === 'string' ? edge : undefined}
+  />;
+}
