@@ -50,8 +50,8 @@ export function TimelineViews({ locale }: { locale: 'es' | 'en' }) {
   const mobile = useSyncExternalStore(watchTimelineViewport,
     () => window.matchMedia(mobileTimelineQuery).matches,
     () => false);
-  return <>
+  return <main lang={locale}>
     <MobileTimeline locale={locale} selected={mobile ? selected : null} open={open} close={close} />
     <TimelineExperience locale={locale} selected={mobile ? null : selected} open={open} close={close} />
-  </>;
+  </main>;
 }
