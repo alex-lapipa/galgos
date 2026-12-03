@@ -44,7 +44,7 @@ export function TimelineExperience({locale, selected: active, open, close}: {
  const toggleMyths=()=>{const next=!mythMode;setMythMode(next);setActiveLevels(new Set(next?levels.filter(l=>myths.has(l)):levels))};
  const jump=(i:number)=>scroller.current?.scrollTo({left:Math.max(0,offsets[i]-20),behavior:'smooth'});
  const onScroll=()=>{const el=scroller.current;if(!el)return;el.style.setProperty('--runner-x',`${el.scrollLeft+Math.max(90,el.clientWidth*.16)}px`)};
- return <main lang={locale} className="timeline-page">
+ return <div className="timeline-page">
    <section className="timeline-hero">
     <div className="timeline-hero-copy"><span className="eyebrow">{t.kicker}</span><h1>{t.title}</h1><p>{t.dek}</p><div className="hero-actions"><a href="#timeline" className="glass-button">{t.read} ↓</a><Link href={`/${locale==='en'?'es':'en'}/timeline${active ? `?event=${active.id}` : ''}`} className="glass-button ghost">{t.language} · {t.edition}</Link></div></div>
     <div className="timeline-hero-dog"><div className="spectrum-orbit"/><GalgoSilhouette className="timeline-galgo"/></div>
@@ -70,7 +70,7 @@ export function TimelineExperience({locale, selected: active, open, close}: {
    <div className="timeline-hint">{t.hint}</div>
    <section className="continuity-story"><div className="story-head"><span className="eyebrow">{locale==='es'?'Cinco continuidades, no una':'Five continuities, not one'}</span><h2>{locale==='es'?'Una forma parecida no demuestra un mismo linaje.':'A similar shape does not prove the same lineage.'}</h2></div><div className="continuity-grid">{dimensions.map((d,i)=><article key={d} style={{'--story-color':palette[i]} as React.CSSProperties}><span>0{i+1}</span><h3>{t[d]}</h3><p>{continuityCopy[locale][d]}</p></article>)}</div></section>
    {active&&<EventDrawer event={eventText(active,locale)} raw={active} locale={locale} onClose={close}/>}
- </main>
+ </div>
 }
 
 const continuityCopy={en:{function:'A long-legged dog pursuing game by sight. The strongest continuity and the easiest to demonstrate.',type:'A recognisable body plan: long limbs, deep chest and light frame. Similarity is evidence of type, not genealogy.',population:'A breeding population linking one period to another. This requires genetic or documentary evidence, not resemblance.',name:'A word or cognate that survives. Names can outlive the animals they once described.',breed:'A formal standard, registry and studbook. This is a modern institutional category and cannot be projected backwards.'},es:{function:'Un perro de patas largas que persigue la pieza con la vista. Es la continuidad más sólida y fácil de demostrar.',type:'Un plan corporal reconocible: patas largas, pecho profundo y estructura ligera. La semejanza demuestra tipo, no genealogía.',population:'Una población reproductiva que conecta un periodo con otro. Exige evidencia genética o documental, no parecido.',name:'Una palabra o cognado que sobrevive. Los nombres pueden durar más que los animales que describían.',breed:'Un estándar formal, registro y libro genealógico. Es una categoría institucional moderna que no puede proyectarse hacia atrás.'}} as const;
