@@ -11,7 +11,11 @@ The canonical site is https://www.querodias.com/. The Search Console URL-prefix 
 
 ## Tag Manager cutover
 
-Create a dedicated web container for the production hostname. Stage and test a change that replaces the direct tag in one release. Keep the consent decision ahead of tag loading and verify rejection, grant and revocation in Tag Assistant. Compare network events and GA4 DebugView for duplicates, raw questions, URLs and referrers. Restore the prior application release if the new tag path fails these checks.
+The dedicated web container is `GTM-KHXSP5VS`. Leave `NEXT_PUBLIC_GALGOS_GTM_ID` unset to use the direct GA4 tag. Set both `NEXT_PUBLIC_GALGOS_GA_ID` and `NEXT_PUBLIC_GALGOS_GTM_ID` in the exact build only for the approved cutover. The GTM transport is exclusive and loads only after opt-in on the canonical hostname.
+
+The site sets `galgosAnalyticsConsent` before the container loads. The consent template on the Consent Initialization trigger reads only that boolean and defaults all advertising consent types to denied. The app supplies sanitized `galgos_page_location` and `galgos_page_referrer` fields, then emits `galgos_analytics_ready` before the first `page_view`. Five allowlisted events can reach GA4. Optional automatic event detection and user-provided data collection must stay disabled.
+
+Keep the direct GA4 production build live during testing. Verify the version with a consented test deployment in Tag Assistant and GA4 DebugView. Confirm one page view per route, rejection and revocation behavior, plus absence of raw questions or referrer paths. Publish the tested container version before releasing the approved app build with the GTM ID. Restore the previous application release to roll back to the direct tag.
 
 ## Review visibility
 
