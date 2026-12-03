@@ -2,12 +2,15 @@
 
 import { recordResearchEvent } from './SitePrivacy';
 import { siteName } from '@/lib/site';
+import { archiveLink } from '@/lib/archive-filters';
+import { citationHref } from '@/lib/citation-links';
+import type { CitationDestination } from '@/lib/source-passages';
 import Link from 'next/link';
 import {FormEvent,useEffect,useMemo,useState} from 'react';
 import styles from './AskArchive.module.css';
 
 type Locale='en'|'es';
-type Citation={id:number;title:string;path:string;slug:string|null;heading:string;lines:[number,number];score:number;corpusStatus:string;sourceRole:string;evidenceLevel:string;reviewStatus:string|null;sourceQuality:string|null;documentType:string|null;excerpt:string;used:boolean};
+type Citation={destination:CitationDestination;id:number;title:string;path:string;slug:string|null;heading:string;lines:[number,number];score:number;corpusStatus:string;sourceRole:string;evidenceLevel:string;reviewStatus:string|null;sourceQuality:string|null;documentType:string|null;excerpt:string;used:boolean};
 type GraphEdge={source:string;edge_type:string;target:string;repository_path:string|null;provenance:unknown;confidence:number|string};
 type Compliance={paragraphs:number;citedParagraphs:number;coverage:number;status:'complete'|'partial'|'none';uncitedParagraphIndexes:number[]};
 type Result={answer:string;citations:Citation[];graph:GraphEdge[];retrieved:number;usedCitationIds:number[];citationCompliance?:Compliance;matchedGraphLabels:string[];models?:{embedding:string;generation:string}};
@@ -22,22 +25,27 @@ function AnswerText({text,onCitation}:{text:string;onCitation:(id:number)=>void}
 function statusLabel(value:string,locale:Locale){return value.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase())+(locale==='es'&&value==='unverified'?' · no verificado':'')}
 function corpusLabel(c:Citation,t:{canonical:string;legacy:string;methodology:string}){return c.corpusStatus==='canonical'?t.canonical:c.corpusStatus==='legacy'?t.legacy:t.methodology}
 
-async function askArchive(question: string, locale: Locale, signal: AbortSignal): Promise<Result> {
+async function askArchive(question: string, locale: Locale, document: string | undefined, signal: AbortSignal): Promise<Result> {
  const response = await fetch('/api/ask', {
   method: 'POST',
   headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ question, locale }),
+  body: JSON.stringify({ question, locale, document }),
   signal,
  });
  if (!response.ok) throw new Error('Archive request failed');
  return response.json() as Promise<Result>;
 }
 
-export function AskArchive({ initialQuestion, initialLocale }: { initialQuestion: string; initialLocale: Locale }) {
+export function AskArchive({ initialQuestion, initialLocale, scope, missingScope }: {
+ initialQuestion: string;
+ initialLocale: Locale;
+ scope?: { key: string; title: string };
+ missingScope: boolean;
+}) {
  const [locale,setLocale]=useState(initialLocale);
  const [question,setQuestion]=useState(initialQuestion);
  const [request,setRequest]=useState<{question:string;locale:Locale}|null>(() =>
-  initialQuestion.length >= 3 ? { question:initialQuestion, locale:initialLocale } : null,
+  !missingScope && initialQuestion.length >= 3 ? { question:initialQuestion, locale:initialLocale } : null,
  );
  const [answer,setAnswer]=useState<{request:NonNullable<typeof request>; result?:Result; error?:true}>();
  const [selectedCitation,setSelectedCitation]=useState<Citation|null>(null);
@@ -49,7 +57,7 @@ export function AskArchive({ initialQuestion, initialLocale }: { initialQuestion
  useEffect(() => {
   if (!request) return;
   const controller = new AbortController();
-  askArchive(request.question, request.locale, controller.signal).then(result => {
+  askArchive(request.question, request.locale, scope?.key, controller.signal).then(result => {
    if (controller.signal.aborted) return;
    setAnswer({ request, result });
    recordResearchEvent('ask_complete', 'ok');
@@ -64,12 +72,12 @@ export function AskArchive({ initialQuestion, initialLocale }: { initialQuestion
    }
   });
   return () => controller.abort();
- }, [request]);
+ }, [request,scope?.key]);
  useEffect(()=>{if(!selectedCitation)return;const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')setSelectedCitation(null)};document.addEventListener('keydown',onKey);return()=>document.removeEventListener('keydown',onKey)},[selectedCitation]);
 
  function run(value: string, language = locale) {
   const clean = value.trim();
-  if (clean.length < 3) return;
+  if (clean.length < 3 || missingScope) return;
   setSelectedCitation(null);
   setRequest({ question: clean, locale: language });
  }
@@ -79,18 +87,31 @@ export function AskArchive({ initialQuestion, initialLocale }: { initialQuestion
   const next = locale === 'en' ? 'es' : 'en';
   setLocale(next);
   if (request) run(request.question, next);
+  else {
+   const url = new URL(window.location.href);
+   url.searchParams.set('lang', next);
+   window.history.replaceState(null, '', url);
+  }
  }
+ const selectedHref = selectedCitation ? citationHref(selectedCitation.destination, locale) : null;
+ const scopeLabel = locale === 'es' ? 'Solo en esta lectura' : 'This reading only';
+ const catalogueLabel = locale === 'es' ? 'Volver a la biblioteca' : 'Back to the library';
+ const broaderLabel = locale === 'es' ? 'Preguntar a todo el corpus' : 'Ask the full corpus';
+ const scopedCaption = locale === 'es' ? 'Formula una pregunta sobre la lectura seleccionada.' : 'Enter a question about the selected reading.';
+ const missingScopeLabel = locale === 'es' ? 'Esta lectura no está disponible.' : 'This reading is unavailable.';
  const ordered=useMemo(()=>result?.citations.slice().sort((a,b)=>Number(b.used)-Number(a.used)||a.id-b.id)??[],[result]);const used=result?.citations.filter(c=>c.used).length??0;const compliance=result?.citationCompliance;const openCitation=(id:number)=>{const citation=result?.citations.find(c=>c.id===id);if(citation){setSelectedCitation(citation);recordResearchEvent('citation_open')}};
  return <main lang={locale} className={styles.page}>
-  <section className={styles.hero}><div><span className="eyebrow">{t.kicker}</span><h1>{t.title}</h1><p>{t.dek}</p></div><button className={styles.language} onClick={switchLocale}>{t.language}</button></section>
-  <section className={`${styles.queryPanel} glass-panel`}><form onSubmit={submit} className={styles.form}><textarea aria-label={t.placeholder} value={question} onChange={e=>setQuestion(e.target.value)} placeholder={t.placeholder} rows={3} maxLength={1600}/><button disabled={loading||question.trim().length<3}>{loading?t.asking:t.ask}</button></form><div className={styles.discipline}><span>{t.method}</span><p>{t.methodText}</p></div></section>
-  {!result&&!loading&&!error&&<section className={styles.starters}><span className="eyebrow">{t.suggested}</span><div>{prompts[locale].map((p,i)=><button key={p} onClick={()=>{setQuestion(p);void run(p)}}><b>{String(i+1).padStart(2,'0')}</b><span>{p}</span><i>↗</i></button>)}</div></section>}
+  <section className={styles.hero}><div><span className="eyebrow">{t.kicker}</span><h1>{t.title}</h1><p>{scope ? scopedCaption : t.dek}</p></div><button className={styles.language} onClick={switchLocale}>{t.language}</button></section>
+  {scope && <p className={styles.documentScope}><strong>{scopeLabel}</strong> · {scope.title} <Link href={`/ask?lang=${locale}`}>{broaderLabel} →</Link></p>}
+  {missingScope && <p className={styles.error} role="alert">{missingScopeLabel} <Link href={archiveLink('/archive', locale)}>{catalogueLabel} →</Link></p>}
+  {!missingScope && <section className={`${styles.queryPanel} glass-panel`}><form onSubmit={submit} className={styles.form}><textarea aria-label={t.placeholder} value={question} onChange={e=>setQuestion(e.target.value)} placeholder={t.placeholder} rows={3} maxLength={1600}/><button disabled={loading||question.trim().length<3}>{loading?t.asking:t.ask}</button></form><div className={styles.discipline}><span>{t.method}</span><p>{t.methodText}</p></div></section>}
+  {!scope&&!missingScope&&!result&&!loading&&!error&&<section className={styles.starters}><span className="eyebrow">{t.suggested}</span><div>{prompts[locale].map((p,i)=><button key={p} onClick={()=>{setQuestion(p);void run(p)}}><b>{String(i+1).padStart(2,'0')}</b><span>{p}</span><i>↗</i></button>)}</div></section>}
   {loading&&<section className={styles.loading} role="status"><div className={styles.pulse}/><span>{t.asking}</span><small>{locale==='es'?'Buscando entre las fuentes…':'Searching the sources…'}</small></section>}{error&&<section className={styles.error} role="alert">{t.error}</section>}
   {result&&<section className={styles.workspace}>
-   <article className={styles.answer}><div className={styles.answerHead}><span className="eyebrow">{siteName}</span><div><span>{result.retrieved} {t.retrieved}</span><span>{used} {t.cited}</span>{compliance&&<span className={`${styles.coverage} ${styles[compliance.status]}`}>{Math.round(compliance.coverage*100)}% {t.coverage.toLowerCase()}</span>}</div></div><h2>{request?.question}</h2>{compliance&&<div className={`${styles.compliance} ${styles[compliance.status]}`}><strong>{t.coverage}: {Math.round(compliance.coverage*100)}%</strong><span>{t[compliance.status]}</span><small>{locale==='es'?'La cobertura verifica marcadores de cita por párrafo; no demuestra que una fuente sostenga correctamente cada frase.':'Coverage verifies paragraph citation markers; it does not prove that a cited source correctly supports every sentence.'}</small></div>}<div className={styles.prose}><AnswerText text={result.answer} onCitation={openCitation}/></div><div className={styles.continue}><span>{t.continue}</span><div><Link href={locale==='es'?'/es/timeline':'/en/timeline'}>{t.timeline} ↗</Link><Link href="/archive">{t.library} ↗</Link></div></div></article>
+   <article className={styles.answer}><div className={styles.answerHead}><span className="eyebrow">{siteName}</span><div><span>{result.retrieved} {t.retrieved}</span><span>{used} {t.cited}</span>{compliance&&<span className={`${styles.coverage} ${styles[compliance.status]}`}>{Math.round(compliance.coverage*100)}% {t.coverage.toLowerCase()}</span>}</div></div><h2>{request?.question}</h2>{compliance&&<div className={`${styles.compliance} ${styles[compliance.status]}`}><strong>{t.coverage}: {Math.round(compliance.coverage*100)}%</strong><span>{t[compliance.status]}</span><small>{locale==='es'?'La cobertura verifica marcadores de cita por párrafo; no demuestra que una fuente sostenga correctamente cada frase.':'Coverage verifies paragraph citation markers; it does not prove that a cited source correctly supports every sentence.'}</small></div>}<div className={styles.prose}><AnswerText text={result.answer} onCitation={openCitation}/></div><div className={styles.continue}><span>{t.continue}</span><div><Link href={locale==='es'?'/es/timeline':'/en/timeline'}>{t.timeline} ↗</Link><Link href={archiveLink('/archive', locale)}>{t.library} ↗</Link></div></div></article>
    <aside className={styles.evidenceRail}><div className={styles.railHead}><span className="eyebrow">{used?t.sources:t.allSources}</span><strong>{ordered.length}</strong></div><div className={styles.cards}>{ordered.map(c=><article id={`source-${c.id}`} key={`${c.id}-${c.path}`} className={`${styles.sourceCard} ${c.used?styles.used:''}`}><div className={styles.sourceTop}><b>[{c.id}]</b><div>{c.used&&<span className={styles.usedTag}>{locale==='es'?'citada':'cited'}</span>}<span className={styles.corpus}>{corpusLabel(c,t)}</span></div></div><h3>{c.title}</h3><p className={styles.heading}>{c.heading||'—'}</p><div className={styles.meta}><span>{statusLabel(c.evidenceLevel,locale)}</span></div><p className={styles.excerpt}>{c.excerpt}</p><button className={styles.inspect} onClick={()=>setSelectedCitation(c)}>{locale==='es'?'Inspeccionar fuente':'Inspect source'} ↗</button></article>)}</div></aside>
   </section>}
   {result&&<section className={styles.lower}><div className={`${styles.graphPanel} glass-panel`}><div className={styles.panelTitle}><span className="eyebrow">{locale==='es'?'Relaciones documentadas':'Documented relationships'}</span><strong>{result.graph.length}</strong></div>{result.graph.length?<div className={styles.graphList}>{result.graph.slice(0,6).map((g,i)=><div key={`${g.source}-${g.edge_type}-${g.target}-${i}`}><span>{g.source}</span><b>{g.edge_type.replaceAll('_',' ')}</b><span>{g.target}</span></div>)}</div>:<p>{locale==='es'?'No hay relaciones institucionales relevantes para esta pregunta.':'No relevant institutional relationships for this question.'}</p>}</div></section>}
-  {selectedCitation&&<div className={styles.sheetBackdrop} onMouseDown={e=>{if(e.target===e.currentTarget)setSelectedCitation(null)}}><aside className={styles.sourceSheet} role="dialog" aria-modal="true" aria-labelledby="source-sheet-title"><div className={styles.sheetHandle}/><div className={styles.sheetHead}><div><span>[{selectedCitation.id}] · {selectedCitation.sourceRole.replaceAll('_',' ')}</span><h2 id="source-sheet-title">{selectedCitation.title}</h2></div><button onClick={()=>setSelectedCitation(null)} aria-label={t.close}>×</button></div><p className={styles.sheetHeading}>{selectedCitation.heading||'—'}</p><div className={styles.sheetMeta}><span>{statusLabel(selectedCitation.evidenceLevel,locale)}</span></div><blockquote>{selectedCitation.excerpt}</blockquote><div className={styles.sheetActions}>{selectedCitation.slug&&<Link href={`/archive/${selectedCitation.slug}`}>{t.archive} ↗</Link>}<button onClick={()=>setSelectedCitation(null)}>{t.close}</button></div></aside></div>}
+  {selectedCitation&&<div className={styles.sheetBackdrop} onMouseDown={e=>{if(e.target===e.currentTarget)setSelectedCitation(null)}}><aside className={styles.sourceSheet} role="dialog" aria-modal="true" aria-labelledby="source-sheet-title"><div className={styles.sheetHandle}/><div className={styles.sheetHead}><div><span>[{selectedCitation.id}] · {selectedCitation.sourceRole.replaceAll('_',' ')}</span><h2 id="source-sheet-title">{selectedCitation.title}</h2></div><button onClick={()=>setSelectedCitation(null)} aria-label={t.close}>×</button></div><p className={styles.sheetHeading}>{selectedCitation.heading||'—'} {selectedCitation.destination?.first && <small>{locale === 'es' ? 'Líneas' : 'Lines'} {selectedCitation.destination.first}–{selectedCitation.destination.last}</small>}</p><div className={styles.sheetMeta}><span>{statusLabel(selectedCitation.evidenceLevel,locale)}</span></div><blockquote>{selectedCitation.excerpt}</blockquote><div className={styles.sheetActions}>{selectedHref && <Link href={selectedHref}>{selectedCitation.destination?.first ? (locale === 'es' ? 'Abrir pasaje citado' : 'Open cited passage') : t.archive} ↗</Link>}<button onClick={()=>setSelectedCitation(null)}>{t.close}</button></div></aside></div>}
  </main>
 }
