@@ -32,7 +32,7 @@ export function SurfaceNavigation() {
   const path = usePathname();
   const params = useSearchParams();
   const query = params.toString();
-  const translatedQueryPage = path === '/ask';
+  const translatedQueryPage = path === '/ask' || path === '/archive' || path.startsWith('/archive/');
   const locale: Locale = path.startsWith('/en/') || (translatedQueryPage && params.get('lang') === 'en') ? 'en' : 'es';
   const researchMenu = useRef<HTMLDetailsElement>(null);
   const researchToggle = useRef<HTMLElement>(null);
