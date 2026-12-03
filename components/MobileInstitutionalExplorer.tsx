@@ -1,29 +1,130 @@
 'use client';
 
 import Link from 'next/link';
-import {useEffect,useMemo,useState} from 'react';
-import {useRouter,useSearchParams} from 'next/navigation';
-import {institutionalEdges as fallbackEdges,institutionalNodes as fallbackNodes,graphSourceSlug,type InstitutionalEdge,type InstitutionalNode} from '@/lib/institutional-map';
-import {emitResearchContext} from '@/lib/research-context';
-import {InstitutionalExplorerLive} from '@/components/InstitutionalExplorerLive';
+import { useState } from 'react';
+import { graphSourceSlug } from '@/lib/institutional-map';
+import { graphSelectionQuery, type GraphViewProps } from '@/lib/institutional-graph-view';
+import { GraphEdgeProvenance } from './GraphEdgeProvenance';
+import { InstitutionalExplorerLive } from './InstitutionalExplorerLive';
+import { InstitutionalSupportingPassages } from './InstitutionalSupportingPassages';
 import styles from './MobileInstitutionalExplorer.module.css';
 
-type ApiNode={type:string;label:string;properties?:Record<string,unknown>};type ApiEdge={source:string;predicate:string;target:string;confidence:number;repositoryPath:string};type ApiGraph={nodes:ApiNode[];relationships:ApiEdge[]};
-const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-const layoutByLabel=new Map(fallbackNodes.map(n=>[norm(n.label),n]));
-function adapt(api:ApiGraph|null){if(!api)return {nodes:fallbackNodes,edges:fallbackEdges};const nodes=api.nodes.map((n,i)=>{const layout=layoutByLabel.get(norm(n.label));const props=n.properties||{};return {id:layout?.id||norm(n.label)||`n-${i}`,label:n.label,type:String(props.organization_type||n.type||'ENTITY').toUpperCase(),stance:props.stance?String(props.stance):layout?.stance,properties:props,x:layout?.x??50,y:layout?.y??50} satisfies InstitutionalNode});const byLabel=new Map(nodes.map(n=>[norm(n.label),n.id]));const edges=api.relationships.map((e,i)=>({id:`mobile-live-${i}`,source:byLabel.get(norm(e.source))||norm(e.source),target:byLabel.get(norm(e.target))||norm(e.target),predicate:e.predicate,confidence:e.confidence,repositoryPath:e.repositoryPath} satisfies InstitutionalEdge)).filter(e=>nodes.some(n=>n.id===e.source)&&nodes.some(n=>n.id===e.target));return {nodes,edges}}
-const copy={en:{kicker:'Mobile institutional explorer',title:'Start with an institution. Follow the documented relationships.',dek:'On a phone, relationships come before spatial layout. The network map remains available as a secondary view.',search:'Search institutions',all:'All institutions',relations:'direct relationships',none:'No direct relationships are stored for this institution.',source:'Canonical source',ask:'Ask Archive',map:'View network map',focus:'Return to institution view',live:'Live graph',fallback:'Fallback snapshot'},es:{kicker:'Explorador institucional móvil',title:'Empieza por una institución. Sigue las relaciones documentadas.',dek:'En móvil, las relaciones van antes que la disposición espacial. El mapa de red sigue disponible como vista secundaria.',search:'Buscar instituciones',all:'Todas las instituciones',relations:'relaciones directas',none:'No hay relaciones directas almacenadas para esta institución.',source:'Fuente canónica',ask:'Preguntar al Archivo',map:'Ver mapa de red',focus:'Volver a instituciones',live:'Grafo en vivo',fallback:'Copia de respaldo'}} as const;
+const copy = {
+  en: {
+    kicker: 'Institutional explorer',
+    title: 'Start with an institution. Follow the documented relationships.',
+    search: 'Search institutions',
+    all: 'All institutions',
+    relations: 'direct relationships',
+    none: 'No direct relationships are stored for this institution.',
+    source: 'Canonical source',
+    ask: 'Ask the archive',
+    map: 'View network map',
+    list: 'Return to institutions',
+    live: 'Live graph',
+    fallback: 'Fallback snapshot',
+    noResults: 'No institutions match the search.',
+    method: 'These relationships come from stored evidence. Visual proximity, opposition and collaboration imply neither causality nor equal evidence quality.',
+  },
+  es: {
+    kicker: 'Explorador institucional',
+    title: 'Empieza por una institución. Sigue las relaciones documentadas.',
+    search: 'Buscar instituciones',
+    all: 'Todas las instituciones',
+    relations: 'relaciones directas',
+    none: 'No hay relaciones directas almacenadas para esta institución.',
+    source: 'Fuente canónica',
+    ask: 'Preguntar al archivo',
+    map: 'Ver mapa de red',
+    list: 'Volver a instituciones',
+    live: 'Grafo en vivo',
+    fallback: 'Copia de respaldo',
+    noResults: 'No hay instituciones que coincidan con la búsqueda.',
+    method: 'Estas relaciones proceden de la evidencia almacenada. La cercanía visual, la oposición y la colaboración no implican causalidad ni evidencia de igual calidad.',
+  },
+};
 
-export function MobileInstitutionalExplorer({locale}:{locale:'en'|'es'}){
- const t=copy[locale];const params=useSearchParams();const router=useRouter();const [api,setApi]=useState<ApiGraph|null>(null);const [live,setLive]=useState(false);const [query,setQuery]=useState('');const [mapMode,setMapMode]=useState(false);
- useEffect(()=>{const c=new AbortController();fetch('/api/institutional-graph',{signal:c.signal}).then(async r=>{if(!r.ok)throw new Error();return r.json()}).then((g:ApiGraph)=>{setApi(g);setLive(true)}).catch(()=>setLive(false));return()=>c.abort()},[]);
- const {nodes,edges}=useMemo(()=>adapt(api),[api]);const selectedId=params.get('node');const selected=nodes.find(n=>n.id===selectedId)||null;
- const filtered=useMemo(()=>nodes.filter(n=>!query||n.label.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>a.label.localeCompare(b.label)),[nodes,query]);
- const direct=selected?edges.filter(e=>e.source===selected.id||e.target===selected.id):[];
- const choose=(node:InstitutionalNode)=>{const next=new URLSearchParams(params.toString());next.delete('edge');next.set('node',node.id);router.replace(`?${next.toString()}`,{scroll:false});emitResearchContext({surface:'graph',kind:'node',label:node.label,href:`/${locale}/graph?node=${node.id}`,detail:`${direct.length} ${t.relations}`})};
- if(mapMode)return <main lang={locale} className={styles.mobile}><button className={styles.mapBack} onClick={()=>setMapMode(false)}>← {t.focus}</button><div className={styles.embeddedMap}><InstitutionalExplorerLive locale={locale}/></div></main>;
- return <main lang={locale} className={styles.mobile}><section className={styles.hero}><span className="eyebrow">{t.kicker}</span><h1>{t.title}</h1><p>{t.dek}</p><div className={styles.status}><span>{nodes.length} {locale==='es'?'nodos':'nodes'}</span><span>{edges.length} {locale==='es'?'relaciones':'relationships'}</span><span>{live?t.live:t.fallback}</span></div></section>
- <div className={styles.search}><label><span>{t.search}</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={locale==='es'?'RFEC, SOS Galgos, FCI…':'RFEC, SOS Galgos, FCI…'}/></label><button onClick={()=>setMapMode(true)}>{t.map} →</button></div>
- {!selected?<section className={styles.list}>{filtered.map(node=>{const count=edges.filter(e=>e.source===node.id||e.target===node.id).length;return <button key={node.id} onClick={()=>choose(node)}><div><strong>{node.label}</strong><span>{node.type.replaceAll('_',' ').toLowerCase()}</span></div><b>{count}</b><small>{t.relations}</small></button>})}</section>:<section className={styles.focus}><button className={styles.back} onClick={()=>{const next=new URLSearchParams(params.toString());next.delete('node');router.replace(next.toString()?`?${next.toString()}`:`/${locale}/graph`,{scroll:false})}}>← {t.all}</button><div className={styles.focusHead}><span>{selected.type.replaceAll('_',' ')}</span><h2>{selected.label}</h2>{selected.stance&&<b>{selected.stance.replaceAll('_',' ')}</b>}<p>{direct.length} {t.relations}</p></div><div className={styles.relationships}>{direct.length?direct.map(edge=>{const outbound=edge.source===selected.id;const other=nodes.find(n=>n.id===(outbound?edge.target:edge.source));return <button key={edge.id} onClick={()=>other&&choose(other)}><span>{outbound?'→':'←'} {edge.predicate.replaceAll('_',' ')}</span><strong>{other?.label}</strong><small>{locale==='es'?'Abrir institución':'Open institution'} →</small></button>}):<p>{t.none}</p>}</div><div className={styles.actions}><Link href={`/archive/${graphSourceSlug}`}>{t.source} →</Link><Link href={`/ask?q=${encodeURIComponent(selected.label)}`}>{t.ask} →</Link></div><aside className={styles.method}>{locale==='es'?'Las relaciones son aristas explícitas almacenadas. La proximidad visual, la oposición y la colaboración no implican causalidad, equivalencia moral ni igual calidad de evidencia.':'Relationships are explicit stored edges. Visual proximity, opposition and collaboration never imply causality, moral equivalence or equal evidence quality.'}</aside></section>}
- </main>;
+export function MobileInstitutionalExplorer(props: GraphViewProps) {
+  const { locale, graph, live, selection, select } = props;
+  const t = copy[locale];
+  const [query, setQuery] = useState('');
+  const [mapMode, setMapMode] = useState(false);
+  const { nodes, edges } = graph;
+  const node = selection?.kind === 'node' ? selection.node : null;
+  const edge = selection?.kind === 'edge' ? selection.edge : null;
+  const matches = nodes.filter(item => item.label.toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale)))
+    .sort((a, b) => a.label.localeCompare(b.label, locale));
+  const direct = node ? edges.filter(item => item.source === node.id || item.target === node.id) : [];
+  const selectedQuery = selection ? graphSelectionQuery(graph, selection) : '';
+
+  if (mapMode) return <div className={styles.mobile}>
+    <button className={styles.mapBack} onClick={() => setMapMode(false)}>← {t.list}</button>
+    <div className={styles.embeddedMap}><InstitutionalExplorerLive {...props} /></div>
+  </div>;
+
+  return <div className={styles.mobile} onKeyDown={event => { if (selection && event.key === 'Escape') select(null); }}>
+    <section className={styles.hero}>
+      <span className="eyebrow">{t.kicker}</span>
+      <h1>{t.title}</h1>
+      <div className={styles.status}>
+        <span>{nodes.length} {locale === 'es' ? 'nodos' : 'nodes'}</span>
+        <span>{edges.length} {locale === 'es' ? 'relaciones' : 'relationships'}</span>
+        <span>{live ? t.live : t.fallback}</span>
+      </div>
+    </section>
+    <div className={styles.search}>
+      <label><span>{t.search}</span><input value={query} onChange={event => {
+        setQuery(event.target.value);
+        if (selection) select(null);
+      }} /></label>
+      <button onClick={() => setMapMode(true)}>{t.map} →</button>
+    </div>
+    {selection ? <section className={styles.focus}>
+      <button className={styles.back} onClick={() => select(null)}>← {t.all}</button>
+      {node && <>
+        <div className={styles.focusHead}>
+          <span>{node.type.replaceAll('_', ' ')}</span>
+          <h2>{node.label}</h2>
+          {node.stance && <b>{node.stance.replaceAll('_', ' ')}</b>}
+          <p>{direct.length} {t.relations}</p>
+        </div>
+        <div className={styles.relationships}>
+          {direct.length === 0 && <p>{t.none}</p>}
+          {direct.map(item => {
+            const outbound = item.source === node.id;
+            const other = nodes.find(n => n.id === (outbound ? item.target : item.source));
+            return <button key={item.id} onClick={() => select({ kind: 'edge', edge: item })}>
+              <span>{outbound ? '→' : '←'} {item.predicate.replaceAll('_', ' ')}</span>
+              <strong>{other?.label}</strong>
+            </button>;
+          })}
+        </div>
+      </>}
+      {edge && <>
+        <div className={styles.focusHead}>
+          <h2>{edge.predicate.replaceAll('_', ' ')}</h2>
+          <GraphEdgeProvenance edge={edge} locale={locale} />
+        </div>
+        <div className={styles.relationships}>
+          {nodes.filter(n => n.id === edge.source || n.id === edge.target).map(n =>
+            <button key={n.id} onClick={() => select({ kind: 'node', node: n })}>
+              <span>{n.id === edge.source ? (locale === 'es' ? 'Origen' : 'Source') : (locale === 'es' ? 'Destino' : 'Target')}</span>
+              <strong>{n.label}</strong>
+            </button>)}
+        </div>
+      </>}
+      <div className={styles.actions}>
+        <Link href={`/archive/${graphSourceSlug}?lang=${locale}`}>{t.source} →</Link>
+        <Link href={`/ask?lang=${locale}&q=${encodeURIComponent(selectedQuery)}`}>{t.ask} →</Link>
+      </div>
+      <InstitutionalSupportingPassages locale={locale} query={selectedQuery} />
+      <aside className={styles.method}>{t.method}</aside>
+    </section> : <section className={styles.list}>
+      {matches.length === 0 && <p>{t.noResults}</p>}
+      {matches.map(item => <button key={item.id} onClick={() => select({ kind: 'node', node: item })}>
+        <div><strong>{item.label}</strong><span>{item.type.replaceAll('_', ' ').toLowerCase()}</span></div>
+        <b>{edges.filter(edge => edge.source === item.id || edge.target === item.id).length}</b><small>{t.relations}</small>
+      </button>)}
+    </section>}
+  </div>;
 }

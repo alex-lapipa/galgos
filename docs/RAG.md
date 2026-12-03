@@ -9,7 +9,7 @@ This document is part of the feature-branch build. The canonical research Markdo
 - Seven evidence labels are stored verbatim: Confirmed, Probable, Plausible, Disputed, Traditional claim, Unsupported, Disproven or materially misleading.
 - Five continuity dimensions remain independent: function, morphological type, population, name, formal breed.
 - Every retrieval unit must retain document, heading path, and line provenance.
-- Lakebase Search and Postgres are the sole production retrieval and graph store.
+- Neon Postgres is the production retrieval and graph store. The installed search extensions provide vector and lexical retrieval.
 
 ## Implementation note
 
